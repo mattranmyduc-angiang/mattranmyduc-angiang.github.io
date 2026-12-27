@@ -3452,7 +3452,7 @@ grid-template-columns:
         container.replaceChildren();
         const source = String(value || '').trim();
         if (!source) { container.textContent = 'Nội dung bài viết đang được cập nhật.'; return; }
-        if (!/[<>]/.test(source)) { source.split(/\n{2,}/).forEach(part => container.append(make('p', '', part))); return; }
+        if (!/[<>]/.test(source)) { const decoded = new DOMParser().parseFromString(source, 'text/html').body.textContent || source; decoded.split(/\n{2,}/).forEach(part => { const cleanPart = part.replace(/\u00a0/g, ' ').trim(); if (cleanPart) container.append(make('p', '', cleanPart)); }); return; }
         const parsed = new DOMParser().parseFromString(source, 'text/html');
         const allowed = new Set(['P','DIV','BR','STRONG','B','EM','I','U','UL','OL','LI','BLOCKQUOTE','H1','H2','H3','H4','A','SPAN']);
         const cleanNode = node => {
