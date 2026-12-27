@@ -95,7 +95,20 @@
 <section class="panel" id="accountsPanel" hidden>
 <h2>Quản lý tài khoản người dùng</h2>
 <p class="muted">Quản trị viên có thể xem email, thay đổi vai trò, đơn vị công tác, trạng thái hoạt động và hỗ trợ khôi phục mật khẩu.</p>
-<div class="hint">Mật khẩu cũ không thể xem lại. Admin có thể gửi liên kết khôi phục qua email hoặc cấp mật khẩu tạm. Mật khẩu tạm chỉ hiển thị một lần; người dùng bắt buộc đổi mật khẩu khi đăng nhập.</div>
+<div class="hint">Mật khẩu cũ không thể xem lại. Admin có thể gửi liên kết khôi phục qua email hoặc cấp mật khẩu tạm. Mật khẩu tạm chỉ hiển thị một lần; người dùng bắt buộc đổi mật khẩu khi đăng nhập. Khi cán bộ chuyển công tác, nên chuyển đơn vị hoặc thu hồi quyền truy cập; lịch sử bài viết và kiểm duyệt vẫn được giữ.</div>
+<div class="actions" style="margin:14px 0"><button class="btn" type="button" id="showCreateAccountBtn">+ Thêm tài khoản</button><button class="btn secondary" type="button" id="refreshAccountsBtn">Tải lại danh sách</button></div>
+<form id="createAccountForm" hidden style="border:1px solid #e5e9ef;border-radius:10px;padding:16px;margin:12px 0;background:#fbfcfe">
+ <h3 style="margin:0 0 8px;color:#a00000">Tạo tài khoản mới</h3>
+ <p class="muted" style="margin:0 0 10px">Hệ thống gửi email mời để người dùng tự thiết lập mật khẩu. Không cần nhập hoặc chia sẻ mật khẩu cá nhân.</p>
+ <div class="form-grid">
+  <div class="field"><label for="newAccountName">Họ và tên *</label><input id="newAccountName" maxlength="120" required placeholder="Nguyễn Văn A"></div>
+  <div class="field"><label for="newAccountEmail">Email đăng nhập *</label><input id="newAccountEmail" type="email" maxlength="254" required placeholder="ten@email.com"></div>
+  <div class="field"><label for="newAccountOrg">Đơn vị công tác *</label><select id="newAccountOrg" required><option value="">-- Chọn đơn vị --</option></select></div>
+  <div class="field"><label for="newAccountRole">Vai trò *</label><select id="newAccountRole" required><option value="contributor">Cộng tác viên</option><option value="editor">Biên tập viên</option></select></div>
+ </div>
+ <div class="actions"><button class="btn" type="submit" id="createAccountSubmit">Tạo tài khoản và gửi email mời</button><button class="btn secondary" type="button" id="cancelCreateAccountBtn">Hủy</button></div>
+ <p class="status" id="createAccountStatus" role="status" aria-live="polite"></p>
+</form>
 <div class="table-wrap"><table><thead><tr><th>Email / Mã tài khoản</th><th>Đơn vị</th><th>Vai trò</th><th>Trạng thái</th><th>Hỗ trợ mật khẩu</th><th>Thao tác</th></tr></thead><tbody id="accountsBody"><tr><td colspan="6">Đang tải...</td></tr></tbody></table></div>
 <div class="status" id="accountStatus" role="status"></div>
 </section>
@@ -730,8 +743,40 @@ async function callAdminFunction(body){
   if(!response.ok) throw new Error(result.error || `Lỗi máy chủ (${response.status})`);
   return result;
 }
+// Tạo tài khoản mới: Edge Function kiểm tra quyền Admin và gửi email mời.
+document.getElementById('showCreateAccountBtn')?.addEventListener('click',()=>{
+ const form=document.getElementById('createAccountForm');
+ form.hidden=!form.hidden;
+ if(!form.hidden) form.scrollIntoView({behavior:'smooth',block:'nearest'});
+});
+document.getElementById('cancelCreateAccountBtn')?.addEventListener('click',()=>{
+ const form=document.getElementById('createAccountForm'); form.reset(); form.hidden=true;
+ document.getElementById('createAccountStatus').textContent='';
+});
+document.getElementById('refreshAccountsBtn')?.addEventListener('click',async()=>{
+ try{await loadAccounts();accountStatus.textContent='Đã tải lại danh sách tài khoản.';}
+ catch(e){accountStatus.textContent='Không tải được danh sách: '+e.message;}
+});
+document.getElementById('createAccountForm')?.addEventListener('submit',async(ev)=>{
+ ev.preventDefault();
+ const submit=document.getElementById('createAccountSubmit');
+ const status=document.getElementById('createAccountStatus');
+ const payload={action:'create_user',full_name:document.getElementById('newAccountName').value.trim(),email:document.getElementById('newAccountEmail').value.trim(),organization_id:document.getElementById('newAccountOrg').value,role:document.getElementById('newAccountRole').value};
+ if(!payload.full_name||!payload.email||!payload.organization_id){status.textContent='Vui lòng nhập đủ họ tên, email và đơn vị.';return;}
+ submit.disabled=true;status.textContent='Đang tạo tài khoản và gửi email mời...';
+ try{
+  const out=await callAdminFunction(payload);
+  status.textContent=out.message||'Đã tạo tài khoản và gửi email mời.';
+  document.getElementById('createAccountForm').reset();
+  await loadAccounts();
+ }catch(e){status.textContent='Không tạo được tài khoản: '+e.message;}
+ finally{submit.disabled=false;}
+});
+
 async function loadAccounts(){
   const body=document.getElementById('accountsBody');body.innerHTML='<tr><td colspan="6">Đang tải danh sách...</td></tr>';
+  const createOrg=document.getElementById('newAccountOrg');
+  if(createOrg){const selected=createOrg.value;createOrg.innerHTML='<option value="">-- Chọn đơn vị --</option>'+organizations.filter(o=>o.is_active!==false).map(o=>`<option value="${safeText(o.id)}">${safeText(o.name)}</option>`).join('');createOrg.value=selected;}
   const result=await callAdminFunction({action:'list_users'});
   const rows=(result.users||[]).filter(u=>u.profile);
   body.innerHTML='';
@@ -747,10 +792,10 @@ async function loadAccounts(){
     <td><select class="roleSelect" aria-label="Vai trò">${roleOptions}</select></td>
     <td><span class="tag ${r.is_active?'':'off'}">${r.is_active?'Đang hoạt động':'Đã khóa'}</span></td>
     <td><div class="actions"><button class="btn secondary resetBtn">Gửi email khôi phục</button><button class="btn tempBtn">Cấp mật khẩu tạm</button></div></td>
-    <td><div class="actions"><button class="btn saveBtn">Lưu thay đổi</button><button class="btn secondary toggleBtn">${r.is_active?'Khóa':'Mở khóa'}</button></div></td>`;
+    <td><div class="actions"><button class="btn saveBtn">Lưu thay đổi</button><button class="btn secondary toggleBtn">${r.is_active?'Khóa':'Mở khóa'}</button><button class="btn danger revokeBtn">Thu hồi</button></div></td>`;
    const roleSelect=tr.querySelector('.roleSelect'),orgSelect=tr.querySelector('.orgSelect');
    const saveBtn=tr.querySelector('.saveBtn'),toggleBtn=tr.querySelector('.toggleBtn');
-   const resetBtn=tr.querySelector('.resetBtn'),tempBtn=tr.querySelector('.tempBtn');
+   const resetBtn=tr.querySelector('.resetBtn'),tempBtn=tr.querySelector('.tempBtn'),revokeBtn=tr.querySelector('.revokeBtn');
    const rowData={id:u.id,...r},allRows=rows.map(x=>({id:x.id,...x.profile}));
    saveBtn.addEventListener('click',()=>saveProfile(rowData,roleSelect.value,orgSelect.value,allRows,saveBtn));
    toggleBtn.addEventListener('click',()=>toggleProfile(rowData,allRows,toggleBtn));
@@ -773,7 +818,16 @@ async function loadAccounts(){
      }catch(e){accountStatus.textContent='Không cấp được mật khẩu tạm: '+e.message;}
      finally{tempBtn.disabled=false;}
    });
-   if(isSelf){toggleBtn.disabled=true;roleSelect.disabled=true;orgSelect.disabled=true;resetBtn.disabled=true;tempBtn.disabled=true;}
+   revokeBtn.addEventListener('click',async()=>{
+     if(u.id===currentUser.id){accountStatus.textContent='Không thể thu hồi tài khoản đang đăng nhập.';return;}
+     if(r.role==='admin'&&r.is_active&&adminCount<=1){accountStatus.textContent='Không thể thu hồi quản trị viên cuối cùng.';return;}
+     const ok=confirm(`Thu hồi quyền đăng nhập của ${u.email||'tài khoản này'}? Tài khoản sẽ bị vô hiệu hóa; bài viết, tệp và lịch sử kiểm duyệt vẫn được giữ. Có thể mở khóa lại khi cần.`);
+     if(!ok)return;
+     revokeBtn.disabled=true;
+     try{const out=await callAdminFunction({action:'deactivate_user',user_id:u.id});accountStatus.textContent=out.message||'Đã thu hồi quyền truy cập.';await loadAccounts();}
+     catch(e){accountStatus.textContent='Không thu hồi được tài khoản: '+e.message;revokeBtn.disabled=false;}
+   });
+   if(isSelf){toggleBtn.disabled=true;roleSelect.disabled=true;orgSelect.disabled=true;resetBtn.disabled=true;tempBtn.disabled=true;revokeBtn.disabled=true;}
    if(r.role==='admin'&&r.is_active&&adminCount<=1)toggleBtn.disabled=true;
    body.appendChild(tr);
   });
