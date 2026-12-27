@@ -1325,6 +1325,13 @@
     .category-article-page { width: 100%; max-width: none; min-width: 0; box-sizing: border-box; margin: 18px 0 34px; padding: 0; grid-column: 1 / -1 !important; }
     .category-article-page[hidden] { display: none !important; }
     /* Khi đọc bài, bỏ lưới 3 cột của khu vực tin tức để bài viết dùng toàn bộ chiều ngang. */
+    /* Khi đọc một bài viết: giữ phần đầu trang và vùng bài viết, ẩn các khu vực khác. */
+    body.article-focus-mode main.container > :not(#tin-moi) { display: none !important; }
+    body.article-focus-mode > footer,
+    body.article-focus-mode .site-footer { display: none !important; }
+    body.article-focus-mode #tin-moi > .section-heading { display: none !important; }
+    body.article-focus-mode #tin-moi.article-reading-mode { display: block !important; }
+    body.article-focus-mode #tin-moi.article-reading-mode > .category-article-page { display: block !important; }
     #tin-moi.article-reading-mode { display: block !important; }
     #tin-moi.article-reading-mode > .category-article-page { display: block; width: 100%; max-width: none; }
     .category-article-back {
@@ -3406,6 +3413,7 @@ grid-template-columns:
         // Hiển thị bài viết ngay trong khu vực Tin tức - Hoạt động mới.
         if (newsSection && articlePage.parentElement !== newsSection) newsSection.append(articlePage);
         if (newsSection) newsSection.classList.add('article-reading-mode');
+        document.body.classList.add('article-focus-mode');
         articlePage.hidden = false;
         if (newsList) newsList.hidden = true;
         if (newsSidebar) newsSidebar.hidden = true;
@@ -3416,6 +3424,7 @@ grid-template-columns:
       const closeArticle = () => {
         articlePage.hidden = true;
         if (newsSection) newsSection.classList.remove('article-reading-mode');
+        document.body.classList.remove('article-focus-mode');
         if (newsList) newsList.hidden = false;
         if (newsSidebar) newsSidebar.hidden = false;
         host.hidden = false;
