@@ -3847,30 +3847,45 @@ grid-template-columns:
     const content = make('div','organization-article-content');
     renderSafeContent(content,post.content || post.summary || '');
     article.append(content);
-    const attachments = make('section','organization-attachments');
-    attachments.append(make('h3','','Hình ảnh và tài liệu đính kèm'));
+    // Tải tệp đính kèm, nhưng không lặp lại ảnh đại diện nếu cùng một tệp
+    // đã được hiển thị ở đầu bài viết (posts.cover_image).
     const {data:files,error:fileError} = await db.from('post_attachments')
       .select('id,file_name,file_path,mime_type').eq('post_id',post.id).order('created_at',{ascending:true});
     if (fileError) {
+      const attachments = make('section','organization-attachments');
+      attachments.append(make('h3','','Tài liệu và hình ảnh đính kèm'));
       attachments.append(make('p','organization-empty','Chưa tải được danh sách tệp đính kèm.'));
-    } else if (!files || !files.length) {
-      attachments.append(make('p','organization-empty','Bài viết chưa có tệp đính kèm.'));
+      article.append(attachments);
     } else {
-      for (const file of files) {
-        const url = await signedFileUrl(file.file_path);
-        if (!url) continue;
-        if (String(file.mime_type || '').startsWith('image/')) {
-          const img = make('img','organization-article-cover');
-          img.src=url; img.alt=file.file_name || 'Hình ảnh hoạt động'; img.loading='lazy';
-          attachments.append(img);
-        } else {
-          const link = make('a','organization-attachment-link',file.file_name || 'Tải tài liệu');
-          link.href=url; link.target='_blank'; link.rel='noopener noreferrer'; link.download=file.file_name || '';
-          attachments.append(link);
+      const normalizePath = value => String(value || '').trim().replace(/^\/+/, '').split('?')[0];
+      const coverPath = normalizePath(post.cover_image);
+      const seenPaths = new Set();
+      const extraFiles = (files || []).filter(file => {
+        const path = normalizePath(file.file_path);
+        if (!path || seenPaths.has(path) || (coverPath && path === coverPath)) return false;
+        seenPaths.add(path);
+        return true;
+      });
+      // Không tạo khu vực đính kèm trống nếu bài không có ảnh khác hoặc tài liệu.
+      if (extraFiles.length) {
+        const attachments = make('section','organization-attachments');
+        attachments.append(make('h3','','Hình ảnh và tài liệu đính kèm'));
+        for (const file of extraFiles) {
+          const url = await signedFileUrl(file.file_path);
+          if (!url) continue;
+          if (String(file.mime_type || '').startsWith('image/')) {
+            const img = make('img','organization-article-cover');
+            img.src=url; img.alt=file.file_name || 'Hình ảnh hoạt động'; img.loading='lazy';
+            attachments.append(img);
+          } else {
+            const link = make('a','organization-attachment-link',file.file_name || 'Tải tài liệu');
+            link.href=url; link.target='_blank'; link.rel='noopener noreferrer'; link.download=file.file_name || '';
+            attachments.append(link);
+          }
         }
+        if (attachments.querySelector('img,a')) article.append(attachments);
       }
     }
-    article.append(attachments);
     view.replaceChildren(head,article);
     view.scrollIntoView({behavior:'smooth',block:'start'});
   }
