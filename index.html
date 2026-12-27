@@ -1394,7 +1394,7 @@
     body.organization-reading-mode > main#trang-chu > :not(#to-chuc) { display:none !important; }
     body.organization-reading-mode #to-chuc > :not(#organizationDetailView) { display:none !important; }
     body.organization-reading-mode #to-chuc { display:block !important; width:100%; max-width:none; margin:0; padding:20px clamp(14px,3vw,48px); }
-    body.organization-reading-mode #organizationDetailView { display:block !important; width:100%; max-width:none; min-height:calc(100vh - 40px); }
+    body.organization-reading-mode #organizationDetailView { display:block !important; width:100%; max-width:none; min-height:0 !important; }
     @media(max-width:760px) {
       .organization-post-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
       .organization-post-copy { padding:10px; }
@@ -1437,6 +1437,11 @@
     .organization-post-copy { flex:1; padding:14px 15px 16px; }
     .organization-post-copy h3 { font-size:15px; line-height:1.5; }
     .organization-empty { max-width:760px; margin:8px auto 18px; text-align:center; padding:24px 20px; line-height:1.6; background:#f8f9fb; border:1px solid #e5e8ed; border-radius:10px; }
+    .organization-empty-panel { max-width:820px; margin:8px auto 12px; padding:22px 24px; display:flex; align-items:center; justify-content:center; gap:16px; text-align:left; background:linear-gradient(135deg,#fffafa,#f8f9fb); border:1px solid #eadede; border-radius:12px; }
+    .organization-empty-icon { width:52px; height:52px; flex:0 0 52px; display:grid; place-items:center; border-radius:50%; color:#941b24; background:#f8e9e9; font-size:25px; }
+    .organization-empty-copy strong { display:block; color:#8f111b; font-size:15px; margin-bottom:4px; }
+    .organization-empty-copy p { margin:0; color:#687382; font-size:13px; line-height:1.6; }
+    @media(max-width:600px) { .organization-empty-panel { padding:17px 15px; gap:12px; } .organization-empty-icon { width:44px; height:44px; flex-basis:44px; font-size:21px; } }
     @media(max-width:600px) {
       .organization-detail-head { padding:16px !important; }
       .organization-brand-row { gap:12px; }
@@ -3763,7 +3768,16 @@ grid-template-columns:
       organizationBySlug.set(slug,org);
       body.replaceChildren(make('h2','organization-detail-section-title','TIN TỨC – HOẠT ĐỘNG'));
       if (!publishedPosts.length) {
-        body.append(make('p','organization-empty','Đơn vị hiện chưa có bài viết được duyệt và công bố.'));
+        const emptyPanel = make('div','organization-empty-panel');
+        const emptyIcon = make('div','organization-empty-icon','▤');
+        emptyIcon.setAttribute('aria-hidden','true');
+        const emptyCopy = make('div','organization-empty-copy');
+        emptyCopy.append(
+          make('strong','','Chưa có tin tức, hoạt động được công bố'),
+          make('p','','Các tin tức và hoạt động của tổ chức sẽ được cập nhật tại đây sau khi được duyệt và đăng tải.')
+        );
+        emptyPanel.append(emptyIcon,emptyCopy);
+        body.append(emptyPanel);
         return;
       }
       const grid = make('div','organization-post-grid');
