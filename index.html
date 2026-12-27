@@ -3729,13 +3729,12 @@ grid-template-columns:
     back.type = 'button';
     back.addEventListener('click',exitReadingMode);
     const brandRow = make('div','organization-brand-row');
-    if (definition.logo) {
-      const logo = make('img','organization-brand-logo');
-      logo.src = definition.logo; logo.alt = 'Logo ' + definition.name; logo.loading = 'eager';
-      brandRow.append(logo);
-    }
+    const logo = make('img','organization-brand-logo');
+    logo.src = definition.logo; logo.alt = 'Logo ' + definition.name; logo.loading = 'eager';
+    if (definition.logo) brandRow.append(logo);
     const brandCopy = make('div','organization-brand-copy');
-    brandCopy.append(make('p','organization-detail-kicker','HOẠT ĐỘNG TỔ CHỨC THÀNH VIÊN'),make('h1','organization-detail-title',definition.name),make('p','organization-detail-intro',definition.intro));
+    const introEl = make('p','organization-detail-intro',definition.intro);
+    brandCopy.append(make('p','organization-detail-kicker','HOẠT ĐỘNG TỔ CHỨC THÀNH VIÊN'),make('h1','organization-detail-title',definition.name),introEl);
     brandRow.append(brandCopy);
     head.append(back,brandRow);
     const body = make('div','organization-detail-body');
@@ -3757,6 +3756,22 @@ grid-template-columns:
       if (!org) {
         body.replaceChildren(make('h2','organization-detail-section-title','TIN TỨC – HOẠT ĐỘNG'),make('p','organization-empty','Chưa tìm thấy thông tin đơn vị trong danh mục tổ chức. Vui lòng kiểm tra tên tổ chức trong Supabase.'));
         return;
+      }
+      // Nhận diện do Admin Mặt trận quản lý trong bảng organization_branding.
+      const {data:branding,error:brandingError} = await db.from('organization_branding')
+        .select('slogan,logo_url,banner_url').eq('organization_id',org.id).maybeSingle();
+      if (brandingError && !String(brandingError.message||'').toLowerCase().includes('does not exist')) console.warn('Không tải được nhận diện tổ chức:',brandingError);
+      if (branding) {
+        if (branding.logo_url) {
+          logo.src = branding.logo_url;
+          const cardLogo = orgCards.find(card => card.dataset.orgSlug === slug)?.querySelector('.org-card-logo');
+          if (cardLogo) cardLogo.src = branding.logo_url;
+        }
+        if (branding.slogan) introEl.textContent = branding.slogan;
+        if (branding.banner_url) {
+          head.style.backgroundImage = `linear-gradient(115deg,rgba(120,16,24,.88),rgba(165,29,37,.78) 58%,rgba(197,139,54,.72)),url("${String(branding.banner_url).replace(/["\\]/g,'')}")`;
+          head.style.backgroundSize = 'cover'; head.style.backgroundPosition = 'center';
+        }
       }
       const {data:posts,error:postsError} = await db.from('posts')
         .select('id,organization_id,title,summary,content,cover_image,published_at,created_at')
