@@ -180,11 +180,19 @@
     }
     #dynamicCategories .dynamic-category-card {
       min-width: 0;
+      cursor: pointer;
+      transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
       padding: 9px;
       border: 1px solid #edf0f3;
       border-radius: 5px;
       background: #fff;
       box-shadow: none;
+    }
+    #dynamicCategories .dynamic-category-card:hover,
+    #dynamicCategories .dynamic-category-card:focus-visible {
+      border-color: var(--red);
+      box-shadow: 0 3px 12px #17253612;
+      outline: none;
     }
     #dynamicCategories .dynamic-category-card .tag {
       display: inline-block;
@@ -3230,11 +3238,25 @@ grid-template-columns:
 </script>
 
 
+  <dialog id="categoryArticleDialog" class="event-detail-dialog" aria-labelledby="categoryArticleTitle">
+    <div class="event-detail-head">
+      <h2 id="categoryArticleTitle">Chi tiết bài viết</h2>
+      <button type="button" class="event-detail-close" id="closeCategoryArticle" aria-label="Đóng">×</button>
+    </div>
+    <div class="event-detail-content">
+      <p id="categoryArticleDate" class="dynamic-category-date"></p>
+      <div id="categoryArticleBody" style="white-space:pre-wrap;line-height:1.75"></div>
+    </div>
+  </dialog>
+
   <script>
     // Tải chuyên mục đang hoạt động và các bài viết đã xuất bản theo từng chuyên mục.
     (async function loadDynamicCategories() {
       const host = document.getElementById('dynamicCategories');
       if (!host || !window.supabase) return;
+      const articleDialog = document.getElementById('categoryArticleDialog');
+      document.getElementById('closeCategoryArticle')?.addEventListener('click', () => articleDialog?.close());
+      articleDialog?.addEventListener('click', event => { if (event.target === articleDialog) articleDialog.close(); });
 
       const SUPABASE_URL = 'https://qijfoxuumauvnpdgoxjl.supabase.co';
       const SUPABASE_ANON_KEY = 'sb_publishable_w5gO3Y-E6DC2tgZG5Jj6eQ_pjzNIIkJ';
@@ -3265,7 +3287,7 @@ grid-template-columns:
         const categoryIds = categories.map(category => category.id);
         const { data: posts, error: postsError } = await db
           .from('posts')
-          .select('id,category_id,title,summary,published_at,created_at')
+          .select('id,category_id,title,summary,content,published_at,created_at')
           .eq('status', 'published')
           .in('category_id', categoryIds)
           .order('published_at', { ascending: false, nullsFirst: false })
@@ -3298,7 +3320,9 @@ grid-template-columns:
           } else {
             for (const post of categoryPosts) {
               const card = make('article', 'card dynamic-category-card');
-              card.append(make('span', 'tag', category.name || 'Hoạt động'));
+              card.setAttribute('role', 'button');
+              card.setAttribute('tabindex', '0');
+              card.setAttribute('aria-label', 'Đọc bài viết: ' + (post.title || 'Tin hoạt động'));
               card.append(make('h4', '', post.title || 'Tin hoạt động'));
               if (post.summary) card.append(make('p', '', post.summary));
 
@@ -3309,6 +3333,26 @@ grid-template-columns:
                   card.append(make('p', 'dynamic-category-date', date.toLocaleDateString('vi-VN')));
                 }
               }
+              const openArticle = () => {
+                const dialog = document.getElementById('categoryArticleDialog');
+                const title = document.getElementById('categoryArticleTitle');
+                const body = document.getElementById('categoryArticleBody');
+                const dateNode = document.getElementById('categoryArticleDate');
+                title.textContent = post.title || 'Tin hoạt động';
+                dateNode.textContent = post.published_at || post.created_at
+                  ? new Date(post.published_at || post.created_at).toLocaleDateString('vi-VN') : '';
+                const rawContent = String(post.content || post.summary || '').trim();
+                const parsed = new DOMParser().parseFromString(rawContent, 'text/html');
+                body.textContent = (parsed.body.textContent || rawContent).trim();
+                dialog.showModal();
+              };
+              card.addEventListener('click', openArticle);
+              card.addEventListener('keydown', event => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  openArticle();
+                }
+              });
               cards.append(card);
             }
           }
