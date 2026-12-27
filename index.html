@@ -1319,11 +1319,10 @@
     }
     .category-article-related { margin-top: 34px; padding-top: 20px; border-top: 1px solid #e5e8ec; }
     .category-article-related h2 { margin: 0 0 12px; color: var(--red-dark, #850000); font-size: 18px; }
-    .category-article-related-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 22px; }
-    .category-article-related-list a { display: block; padding: 11px 2px; border-bottom: 1px solid #edf0f3; color: #263445; font-size: 14px; font-weight: 650; line-height: 1.5; text-decoration: none; }
+    .category-article-related-list { display: flex; flex-direction: column; gap: 0; }
+    .category-article-related-list a { display: block; width: 100%; box-sizing: border-box; padding: 13px 4px; border-bottom: 1px solid #edf0f3; color: #263445; font-size: 15px; font-weight: 650; line-height: 1.55; text-decoration: none; }
     .category-article-related-list a:hover { color: var(--red); text-decoration: underline; }
-    @media (max-width: 600px) { .category-article-related-list { grid-template-columns: 1fr; } }
-    .category-article-page { max-width: 1040px; margin: 18px auto 34px; padding: 0 16px; }
+    .category-article-page { width: 100%; max-width: none; box-sizing: border-box; margin: 18px 0 34px; padding: 0; }
     .category-article-page[hidden] { display: none !important; }
     .category-article-back {
       border: 0; background: transparent; color: var(--red, #8f1111); font-weight: 700;
@@ -1339,6 +1338,8 @@
     .category-article-body p { margin: 0 0 16px; }
     .category-article-body img { max-width: 100%; height: auto; }
     .category-article-body blockquote { border-left: 3px solid var(--red, #8f1111); margin: 18px 0; padding: 8px 16px; background: #fafafa; }
+    .category-article-paper { width: 100%; max-width: none; box-sizing: border-box; border-radius: 8px; }
+    .category-article-back { display: inline-block; margin: 22px 0 0; padding: 11px 16px; border: 1px solid #e3caca; border-radius: 6px; background: #fff8f8; }
     @media (max-width: 600px) { .category-article-paper { padding: 18px 14px; } .category-article-body { font-size: 15px; } }
 </style>
 </head>
@@ -3292,7 +3293,6 @@ grid-template-columns:
 
 
   <section id="categoryArticlePage" class="category-article-page" hidden aria-live="polite">
-    <button type="button" id="categoryArticleBack" class="category-article-back">← Trở về chuyên mục</button>
     <article class="category-article-paper">
       <p id="categoryArticleCategory" class="category-article-kicker"></p>
       <h1 id="categoryArticlePageTitle"></h1>
@@ -3304,6 +3304,7 @@ grid-template-columns:
         <h2>Bài viết khác</h2>
         <div id="categoryArticleRelatedList" class="category-article-related-list"></div>
       </section>
+      <button type="button" id="categoryArticleBack" class="category-article-back">← Trở về chuyên mục</button>
     </article>
   </section>
 
