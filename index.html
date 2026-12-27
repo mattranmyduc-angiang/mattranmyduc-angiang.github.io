@@ -1288,11 +1288,41 @@
   .feedback-dialog-head h2 { font-size:19px; }
 }
 
-    #dynamicCategories .dynamic-category-card { overflow: hidden; }
-    #dynamicCategories .dynamic-category-cover {
-      display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover;
-      margin: 0 0 9px; border-radius: 4px; background: #f1f3f5;
+    /* Thẻ bài viết: ảnh đại diện nằm ngang cạnh tiêu đề và thông tin. */
+    #dynamicCategories .dynamic-category-card {
+      display: grid;
+      grid-template-columns: 116px minmax(0, 1fr);
+      align-items: start;
+      gap: 10px;
+      overflow: hidden;
+      padding: 9px;
     }
+    #dynamicCategories .dynamic-category-cover {
+      display: block;
+      width: 116px;
+      height: 84px;
+      object-fit: cover;
+      margin: 0;
+      border-radius: 4px;
+      background: #f1f3f5;
+    }
+    #dynamicCategories .dynamic-category-card-copy { min-width: 0; }
+    #dynamicCategories .dynamic-category-card h4 { margin: 0 0 5px; }
+    #dynamicCategories .dynamic-category-card p:not(.dynamic-category-date) { margin: 0 0 5px; }
+    @media (max-width: 650px) {
+      #dynamicCategories .dynamic-category-card { grid-template-columns: 104px minmax(0, 1fr); gap: 9px; }
+      #dynamicCategories .dynamic-category-cover { width: 104px; height: 78px; }
+    }
+    @media (max-width: 380px) {
+      #dynamicCategories .dynamic-category-card { grid-template-columns: 88px minmax(0, 1fr); }
+      #dynamicCategories .dynamic-category-cover { width: 88px; height: 70px; }
+    }
+    .category-article-related { margin-top: 34px; padding-top: 20px; border-top: 1px solid #e5e8ec; }
+    .category-article-related h2 { margin: 0 0 12px; color: var(--red-dark, #850000); font-size: 18px; }
+    .category-article-related-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 22px; }
+    .category-article-related-list a { display: block; padding: 11px 2px; border-bottom: 1px solid #edf0f3; color: #263445; font-size: 14px; font-weight: 650; line-height: 1.5; text-decoration: none; }
+    .category-article-related-list a:hover { color: var(--red); text-decoration: underline; }
+    @media (max-width: 600px) { .category-article-related-list { grid-template-columns: 1fr; } }
     .category-article-page { max-width: 1040px; margin: 18px auto 34px; padding: 0 16px; }
     .category-article-page[hidden] { display: none !important; }
     .category-article-back {
@@ -3270,26 +3300,22 @@ grid-template-columns:
       <p id="categoryArticlePageSummary" class="category-article-summary"></p>
       <img id="categoryArticlePageCover" class="category-article-cover" alt="Ảnh đại diện bài viết" hidden />
       <div id="categoryArticlePageBody" class="category-article-body"></div>
+      <section class="category-article-related" aria-label="Bài viết khác">
+        <h2>Bài viết khác</h2>
+        <div id="categoryArticleRelatedList" class="category-article-related-list"></div>
+      </section>
     </article>
   </section>
 
-  <dialog id="categoryArticleDialog" class="event-detail-dialog" aria-labelledby="categoryArticleTitle">
-    <div class="event-detail-head">
-      <h2 id="categoryArticleTitle">Chi tiết bài viết</h2>
-      <button type="button" class="event-detail-close" id="closeCategoryArticle" aria-label="Đóng">×</button>
-    </div>
-    <div class="event-detail-content">
-      <p id="categoryArticleDate" class="dynamic-category-date"></p>
-      <div id="categoryArticleBody" style="white-space:pre-wrap;line-height:1.75"></div>
-    </div>
-  </dialog>
-
   <script>
-    // Tải chuyên mục và bài viết đã xuất bản; mở bài theo dạng trang đọc báo ngay trên trang chủ.
+    // Tải chuyên mục và bài viết đã xuất bản; mở bài trong khu vực TIN TỨC - HOẠT ĐỘNG MỚI.
     (async function loadDynamicCategories() {
       const host = document.getElementById('dynamicCategories');
       if (!host || !window.supabase) return;
       const articlePage = document.getElementById('categoryArticlePage');
+      const newsSection = document.getElementById('tin-moi');
+      const newsList = document.getElementById('publishedNewsList');
+      const newsSidebar = newsSection?.querySelector('.portal-sidebar');
       const backButton = document.getElementById('categoryArticleBack');
       const articleCategory = document.getElementById('categoryArticleCategory');
       const articleTitle = document.getElementById('categoryArticlePageTitle');
@@ -3297,6 +3323,7 @@ grid-template-columns:
       const articleSummary = document.getElementById('categoryArticlePageSummary');
       const articleCover = document.getElementById('categoryArticlePageCover');
       const articleBody = document.getElementById('categoryArticlePageBody');
+      const relatedList = document.getElementById('categoryArticleRelatedList');
       const SUPABASE_URL = 'https://qijfoxuumauvnpdgoxjl.supabase.co';
       const SUPABASE_ANON_KEY = 'sb_publishable_w5gO3Y-E6DC2tgZG5Jj6eQ_pjzNIIkJ';
       const BUCKET = 'post-attachments';
@@ -3315,7 +3342,7 @@ grid-template-columns:
         container.replaceChildren();
         const source = String(value || '').trim();
         if (!source) { container.textContent = 'Nội dung bài viết đang được cập nhật.'; return; }
-        if (!/[<>]/.test(source)) { container.textContent = source; return; }
+        if (!/[<>]/.test(source)) { source.split(/\n{2,}/).forEach(part => container.append(make('p', '', part))); return; }
         const parsed = new DOMParser().parseFromString(source, 'text/html');
         const allowed = new Set(['P','DIV','BR','STRONG','B','EM','I','U','UL','OL','LI','BLOCKQUOTE','H1','H2','H3','H4','A','SPAN']);
         const cleanNode = node => {
@@ -3345,6 +3372,8 @@ grid-template-columns:
         if (error) { console.warn('Không tạo được URL ảnh đại diện:', error); return ''; }
         return data?.signedUrl || '';
       };
+      let allPublishedPosts = [];
+      let categoryById = new Map();
       const showArticle = async (post, category) => {
         articleCategory.textContent = category?.name || '';
         articleTitle.textContent = post.title || 'Tin hoạt động';
@@ -3355,16 +3384,34 @@ grid-template-columns:
         articleBody.textContent = 'Đang tải nội dung bài viết...';
         articleCover.hidden = true;
         articleCover.removeAttribute('src');
-        articlePage.hidden = false;
-        host.hidden = true;
         const coverUrl = await resolveCoverUrl(post);
         if (coverUrl) { articleCover.src = coverUrl; articleCover.hidden = false; }
         renderSafeContent(articleBody, post.content || post.summary || '');
-        articlePage.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        relatedList.replaceChildren();
+        const otherPosts = allPublishedPosts.filter(item => item.id !== post.id).slice(0, 8);
+        if (!otherPosts.length) relatedList.append(make('p', 'category-empty', 'Chưa có bài viết khác.'));
+        for (const item of otherPosts) {
+          const link = make('a', '', item.title || 'Tin hoạt động');
+          link.href = '#bai-viet-' + encodeURIComponent(item.id);
+          link.addEventListener('click', event => {
+            event.preventDefault();
+            showArticle(item, categoryById.get(item.category_id));
+          });
+          relatedList.append(link);
+        }
+        // Hiển thị bài viết ngay trong khu vực Tin tức - Hoạt động mới.
+        if (newsSection && articlePage.parentElement !== newsSection) newsSection.append(articlePage);
+        articlePage.hidden = false;
+        if (newsList) newsList.hidden = true;
+        if (newsSidebar) newsSidebar.hidden = true;
+        host.hidden = true;
         history.replaceState(null, '', '#bai-viet-' + encodeURIComponent(post.id));
+        articlePage.scrollIntoView({ behavior: 'smooth', block: 'start' });
       };
       const closeArticle = () => {
         articlePage.hidden = true;
+        if (newsList) newsList.hidden = false;
+        if (newsSidebar) newsSidebar.hidden = false;
         host.hidden = false;
         history.replaceState(null, '', '#mat-tran');
         host.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -3380,6 +3427,7 @@ grid-template-columns:
           host.replaceChildren(make('p', 'category-empty', 'Hiện chưa có chuyên mục hoạt động.'));
           return;
         }
+        categoryById = new Map(categories.map(category => [category.id, category]));
         const categoryIds = categories.map(category => category.id);
         const { data: posts, error: postsError } = await db.from('posts')
           .select('id,category_id,title,summary,content,cover_image,published_at,created_at')
@@ -3387,8 +3435,9 @@ grid-template-columns:
           .order('published_at', { ascending: false, nullsFirst: false })
           .order('created_at', { ascending: false });
         if (postsError) throw postsError;
+        allPublishedPosts = posts || [];
         const postsByCategory = new Map();
-        for (const post of (posts || [])) {
+        for (const post of allPublishedPosts) {
           if (!postsByCategory.has(post.category_id)) postsByCategory.set(post.category_id, []);
           postsByCategory.get(post.category_id).push(post);
         }
@@ -3398,7 +3447,13 @@ grid-template-columns:
           const heading = make('div', 'dynamic-category-heading');
           heading.append(make('h3', '', category.name || 'Chuyên mục'));
           const more = make('a', '', 'Xem tất cả ›');
-          more.href = '#publishedNewsList';
+          more.href = '#tin-moi';
+          more.addEventListener('click', event => {
+            event.preventDefault();
+            const first = (postsByCategory.get(category.id) || [])[0];
+            if (first) showArticle(first, category);
+            else document.getElementById('tin-moi')?.scrollIntoView({ behavior: 'smooth' });
+          });
           heading.append(more);
           section.append(heading);
           const cards = make('div', 'dynamic-category-cards');
@@ -3411,20 +3466,23 @@ grid-template-columns:
               card.setAttribute('role', 'button');
               card.setAttribute('tabindex', '0');
               card.setAttribute('aria-label', 'Đọc bài viết: ' + (post.title || 'Tin hoạt động'));
-              if (post.cover_image) {
+              const coverUrl = await resolveCoverUrl(post);
+              if (coverUrl) {
                 const image = make('img', 'dynamic-category-cover');
                 image.alt = post.title || 'Ảnh đại diện bài viết';
                 image.loading = 'lazy';
-                const coverUrl = await resolveCoverUrl(post);
-                if (coverUrl) { image.src = coverUrl; card.append(image); }
+                image.src = coverUrl;
+                card.append(image);
               }
-              card.append(make('h4', '', post.title || 'Tin hoạt động'));
-              if (post.summary) card.append(make('p', '', plainText(post.summary)));
+              const copy = make('div', 'dynamic-category-card-copy');
+              copy.append(make('h4', '', post.title || 'Tin hoạt động'));
+              if (post.summary) copy.append(make('p', '', plainText(post.summary)));
               const dateValue = post.published_at || post.created_at;
               if (dateValue) {
                 const date = new Date(dateValue);
-                if (!Number.isNaN(date.getTime())) card.append(make('p', 'dynamic-category-date', date.toLocaleDateString('vi-VN')));
+                if (!Number.isNaN(date.getTime())) copy.append(make('p', 'dynamic-category-date', date.toLocaleDateString('vi-VN')));
               }
+              card.append(copy);
               const openArticle = () => showArticle(post, category);
               card.addEventListener('click', openArticle);
               card.addEventListener('keydown', event => {
