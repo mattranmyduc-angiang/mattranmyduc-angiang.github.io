@@ -1322,8 +1322,11 @@
     .category-article-related-list { display: flex; flex-direction: column; gap: 0; }
     .category-article-related-list a { display: block; width: 100%; box-sizing: border-box; padding: 13px 4px; border-bottom: 1px solid #edf0f3; color: #263445; font-size: 15px; font-weight: 650; line-height: 1.55; text-decoration: none; }
     .category-article-related-list a:hover { color: var(--red); text-decoration: underline; }
-    .category-article-page { width: 100%; max-width: none; box-sizing: border-box; margin: 18px 0 34px; padding: 0; }
+    .category-article-page { width: 100%; max-width: none; min-width: 0; box-sizing: border-box; margin: 18px 0 34px; padding: 0; grid-column: 1 / -1 !important; }
     .category-article-page[hidden] { display: none !important; }
+    /* Khi đọc bài, bỏ lưới 3 cột của khu vực tin tức để bài viết dùng toàn bộ chiều ngang. */
+    #tin-moi.article-reading-mode { display: block !important; }
+    #tin-moi.article-reading-mode > .category-article-page { display: block; width: 100%; max-width: none; }
     .category-article-back {
       border: 0; background: transparent; color: var(--red, #8f1111); font-weight: 700;
       padding: 10px 0; margin-bottom: 12px; cursor: pointer; font-size: 14px;
@@ -3402,6 +3405,7 @@ grid-template-columns:
         }
         // Hiển thị bài viết ngay trong khu vực Tin tức - Hoạt động mới.
         if (newsSection && articlePage.parentElement !== newsSection) newsSection.append(articlePage);
+        if (newsSection) newsSection.classList.add('article-reading-mode');
         articlePage.hidden = false;
         if (newsList) newsList.hidden = true;
         if (newsSidebar) newsSidebar.hidden = true;
@@ -3411,6 +3415,7 @@ grid-template-columns:
       };
       const closeArticle = () => {
         articlePage.hidden = true;
+        if (newsSection) newsSection.classList.remove('article-reading-mode');
         if (newsList) newsList.hidden = false;
         if (newsSidebar) newsSidebar.hidden = false;
         host.hidden = false;
