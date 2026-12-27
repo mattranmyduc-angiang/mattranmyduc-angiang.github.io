@@ -30,6 +30,7 @@
 <button data-panel="feedback">Quản lý góp ý</button>
 <button data-panel="events">Lịch hoạt động - Sự kiện</button>
 <button data-panel="agencyInfo">Thông tin cơ quan</button>
+<button data-panel="orgBranding">Nhận diện các tổ chức</button>
 <button data-panel="overview">Tổng quan</button>
 <button type="button" class="feedback-bell" id="feedbackBellBtn" aria-label="Xem góp ý mới">Thông báo <span class="feedback-bell-count" id="feedbackBellCount" hidden>0</span></button>
 </nav>
@@ -71,6 +72,26 @@
 </form>
 <div class="hint">Thông tin chỉ được công khai sau khi lưu thành công. Không nhập số điện thoại cá nhân nếu chưa được phép công bố.</div>
 </section>
+<section class="panel" id="orgBrandingPanel" hidden>
+<h2>Quản lý nhận diện các tổ chức</h2>
+<p class="muted">Chỉ Admin Mặt trận được thay đổi logo, banner và lời giới thiệu của 09 tổ chức thành viên. Nội dung lưu trên Supabase và được trang chủ công khai tự động cập nhật.</p>
+<div class="hint">Ảnh logo nên là PNG hoặc WebP nền trong suốt; banner nên là JPG, PNG hoặc WebP tỷ lệ ngang khoảng 16:5. Mỗi ảnh tối đa 5 MB. Không tải ảnh có nội dung chưa được phép công bố.</div>
+<form id="orgBrandingForm">
+<div class="field"><label for="brandingOrganization">Chọn tổ chức *</label><select id="brandingOrganization" required><option value="">-- Chọn tổ chức --</option></select></div>
+<div class="form-grid">
+<div class="field"><label for="brandingSlogan">Câu giới thiệu ngắn</label><input id="brandingSlogan" maxlength="250" placeholder="Ví dụ: Phong trào nông dân, sản xuất kinh doanh giỏi."></div>
+<div class="field"><label for="brandingLogo">Logo tổ chức (PNG, WebP, JPG)</label><input id="brandingLogo" type="file" accept="image/png,image/jpeg,image/webp"></div>
+<div class="field"><label for="brandingBanner">Ảnh banner (PNG, WebP, JPG)</label><input id="brandingBanner" type="file" accept="image/png,image/jpeg,image/webp"></div>
+</div>
+<div class="form-grid">
+<div class="field"><label>Xem trước logo</label><div id="brandingLogoPreview" class="existing-files">Chưa có logo tùy chỉnh.</div></div>
+<div class="field"><label>Xem trước banner</label><div id="brandingBannerPreview" class="existing-files">Chưa có banner tùy chỉnh.</div></div>
+</div>
+<div class="actions"><button class="btn" type="submit" id="saveOrgBrandingBtn">Lưu nhận diện</button><button class="btn secondary" type="button" id="reloadOrgBrandingBtn">Tải lại</button></div>
+<p class="status" id="orgBrandingStatus" role="status" aria-live="polite"></p>
+</form>
+</section>
+
 <section class="panel" id="accountsPanel" hidden>
 <h2>Quản lý tài khoản người dùng</h2>
 <p class="muted">Quản trị viên có thể xem email, thay đổi vai trò, đơn vị công tác, trạng thái hoạt động và hỗ trợ khôi phục mật khẩu.</p>
@@ -192,6 +213,7 @@ async function init(){
   document.getElementById('accountsPanel').hidden=true;
   document.getElementById('overviewPanel').hidden=true;
   document.getElementById('agencyInfoPanel').hidden=true;
+  document.getElementById('orgBrandingPanel').hidden=true;
   document.getElementById('feedbackPanel').hidden=true;
   document.getElementById('adminPostsPanel').hidden=true;
   document.getElementById('categoriesPanel').hidden=true;
@@ -218,6 +240,7 @@ async function init(){
    setupCategoriesPanel();
    await loadCategories();
    setupAgencyInfoAdmin();
+   setupOrgBrandingAdmin();
    document.getElementById('accountsPanel').hidden=false;
    document.getElementById('refreshAdminPostsBtn').addEventListener('click',loadAdminPosts);
    document.getElementById('postOrganization').innerHTML='<option value="">-- Chọn đơn vị --</option>'+organizations.map(o=>`<option value="${safeText(o.id)}">${safeText(o.name)}</option>`).join('');
@@ -1033,6 +1056,59 @@ async function deleteEvent(ev){
  catch(e){document.getElementById('eventStatus').textContent='Không xóa được: '+e.message;}
 }
 
+let orgBrandingRows = new Map();
+function setupOrgBrandingAdmin(){
+ if(currentProfile?.role!=='admin')return;
+ const select=document.getElementById('brandingOrganization');
+ select.innerHTML='<option value="">-- Chọn tổ chức --</option>'+organizations.map(o=>`<option value="${safeText(o.id)}">${safeText(o.name)}</option>`).join('');
+ select.addEventListener('change',()=>loadOrgBrandingRecord());
+ document.getElementById('reloadOrgBrandingBtn').addEventListener('click',loadOrgBrandingRecord);
+ document.getElementById('brandingLogo').addEventListener('change',()=>previewBrandingFile('brandingLogo','brandingLogoPreview'));
+ document.getElementById('brandingBanner').addEventListener('change',()=>previewBrandingFile('brandingBanner','brandingBannerPreview'));
+ document.getElementById('orgBrandingForm').addEventListener('submit',saveOrgBranding);
+}
+function previewBrandingFile(inputId,hostId){
+ const file=document.getElementById(inputId).files?.[0];const host=document.getElementById(hostId);if(!file)return;
+ if(file.size>5*1024*1024){host.textContent='Ảnh vượt quá 5 MB. Vui lòng chọn ảnh nhỏ hơn.';document.getElementById(inputId).value='';return;}
+ const url=URL.createObjectURL(file);host.replaceChildren();const img=document.createElement('img');img.src=url;img.alt='Ảnh xem trước';img.style.cssText='max-width:100%;max-height:180px;object-fit:contain;border-radius:8px';host.append(img);
+}
+async function loadOrgBrandingRecord(){
+ const orgId=document.getElementById('brandingOrganization').value;const status=document.getElementById('orgBrandingStatus');
+ document.getElementById('brandingSlogan').value='';document.getElementById('brandingLogo').value='';document.getElementById('brandingBanner').value='';
+ document.getElementById('brandingLogoPreview').textContent='Chưa có logo tùy chỉnh.';document.getElementById('brandingBannerPreview').textContent='Chưa có banner tùy chỉnh.';
+ if(!orgId){status.textContent='';return;}
+ status.textContent='Đang tải thông tin nhận diện...';
+ try{const {data,error}=await client.from('organization_branding').select('organization_id,slogan,logo_url,banner_url').eq('organization_id',orgId).maybeSingle();if(error)throw error;
+  if(data){orgBrandingRows.set(orgId,data);document.getElementById('brandingSlogan').value=data.slogan||'';showBrandingPreview('brandingLogoPreview',data.logo_url,'Chưa có logo tùy chỉnh.');showBrandingPreview('brandingBannerPreview',data.banner_url,'Chưa có banner tùy chỉnh.');}
+  else{orgBrandingRows.delete(orgId);}
+  status.textContent='Đã tải thông tin nhận diện.';
+ }catch(e){status.textContent='Chưa tải được dữ liệu. Có thể bạn cần chạy SQL khởi tạo nhận diện tổ chức trước: '+(e.message||'Lỗi không xác định');}
+}
+function showBrandingPreview(hostId,url,emptyText){const host=document.getElementById(hostId);host.replaceChildren();if(!url){host.textContent=emptyText;return;}const img=document.createElement('img');img.src=url;img.alt='Ảnh nhận diện hiện tại';img.style.cssText='max-width:100%;max-height:180px;object-fit:contain;border-radius:8px';host.append(img);}
+async function uploadBrandingAsset(file,orgId,kind){
+ if(!file)return null;if(file.size>5*1024*1024)throw new Error('Mỗi ảnh không được vượt quá 5 MB.');
+ if(!['image/png','image/jpeg','image/webp'].includes(file.type))throw new Error('Chỉ chấp nhận ảnh PNG, JPG hoặc WebP.');
+ const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';const path=`${orgId}/${kind}-${Date.now()}.${ext}`;
+ const {error}=await client.storage.from('organization-branding').upload(path,file,{upsert:true,contentType:file.type});if(error)throw error;
+ const {data}=client.storage.from('organization-branding').getPublicUrl(path);return data.publicUrl;
+}
+async function saveOrgBranding(e){
+ e.preventDefault();const status=document.getElementById('orgBrandingStatus');const orgId=document.getElementById('brandingOrganization').value;
+ if(currentProfile?.role!=='admin'){status.textContent='Tài khoản không có quyền thay đổi nhận diện.';return;}
+ if(!orgId){status.textContent='Vui lòng chọn tổ chức.';return;}
+ const btn=document.getElementById('saveOrgBrandingBtn');btn.disabled=true;status.textContent='Đang lưu nhận diện...';
+ try{
+  const previous=orgBrandingRows.get(orgId)||{};
+  const logo=await uploadBrandingAsset(document.getElementById('brandingLogo').files?.[0],orgId,'logo');
+  const banner=await uploadBrandingAsset(document.getElementById('brandingBanner').files?.[0],orgId,'banner');
+  const payload={organization_id:orgId,slogan:document.getElementById('brandingSlogan').value.trim()||null,logo_url:logo||previous.logo_url||null,banner_url:banner||previous.banner_url||null,updated_by:currentUser.id,updated_at:new Date().toISOString()};
+  const {data,error}=await client.from('organization_branding').upsert(payload,{onConflict:'organization_id'}).select('organization_id,slogan,logo_url,banner_url').single();if(error)throw error;
+  orgBrandingRows.set(orgId,data);showBrandingPreview('brandingLogoPreview',data.logo_url,'Chưa có logo tùy chỉnh.');showBrandingPreview('brandingBannerPreview',data.banner_url,'Chưa có banner tùy chỉnh.');
+  document.getElementById('brandingLogo').value='';document.getElementById('brandingBanner').value='';status.textContent='Đã lưu nhận diện. Trang chủ sẽ sử dụng logo/banner mới khi tải lại.';
+ }catch(err){status.textContent='Không lưu được: '+(err.message||'Lỗi không xác định')+' Nếu đây là lần đầu sử dụng, hãy chạy tệp SQL đi kèm trong Supabase.';}
+ finally{btn.disabled=false;}
+}
+
 document.querySelectorAll('.nav button').forEach(btn=>btn.addEventListener('click',()=>{
  
 let eventRows=[];
@@ -1120,6 +1196,8 @@ document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',
  document.getElementById('feedbackPanel').hidden=btn.dataset.panel!=='feedback';
  document.getElementById('eventsPanel').hidden=btn.dataset.panel!=='events';
  document.getElementById('agencyInfoPanel').hidden=btn.dataset.panel!=='agencyInfo';
+ document.getElementById('orgBrandingPanel').hidden=btn.dataset.panel!=='orgBranding';
+ if(btn.dataset.panel==='orgBranding'&&!document.getElementById('brandingOrganization').value&&organizations.length){document.getElementById('brandingOrganization').value=organizations[0].id;loadOrgBrandingRecord();}
  if(btn.dataset.panel==='events')loadEvents();
  if(btn.dataset.panel==='adminPosts')loadAdminPosts();
  if(btn.dataset.panel==='categories')loadCategories();
