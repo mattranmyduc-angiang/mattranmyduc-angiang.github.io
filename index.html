@@ -1661,13 +1661,12 @@
       </details>
     </section>
 
-    <section class="section" id="van-ban">
+    <section class="section" id="hinh-anh-hoat-dong">
       <div class="section-heading">
-        <h2>VĂN BẢN - TÀI LIỆU</h2>
-        <a class="more" href="./van-ban.html">Tra cứu tất cả văn bản ›</a>
+        <h2>HÌNH ẢNH HOẠT ĐỘNG</h2>
       </div>
-      <div class="document-list card wide-card" id="publishedDocumentsList" aria-live="polite">
-        <p class="document-state">Đang tải văn bản, tài liệu đã được đăng tải...</p>
+      <div class="activity-photo-grid" id="publishedActivityPhotos" aria-live="polite">
+        <p class="document-state">Đang tải hình ảnh hoạt động...</p>
       </div>
     </section>
 
@@ -2376,6 +2375,89 @@
 
 </style>
 
+
+
+  <style>
+    .activity-photo-marquee{width:100%;overflow:hidden;position:relative;padding:2px 0 8px;}
+    .activity-photo-track{display:flex;width:max-content;gap:14px;will-change:transform;animation:activityPhotoScroll var(--activity-scroll-duration,36s) linear infinite;}
+    .activity-photo-marquee:hover .activity-photo-track,.activity-photo-marquee:focus-within .activity-photo-track{animation-play-state:paused;}
+    .activity-photo-set{display:flex;flex:0 0 auto;gap:14px;}
+    .activity-photo-card{display:block;flex:0 0 clamp(220px,27vw,300px);min-width:0;overflow:hidden;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.04);color:inherit;text-decoration:none;}
+    .activity-photo-card img{display:block;width:100%;height:175px;object-fit:cover;background:#f1f2f5;}
+    .activity-photo-caption{padding:9px 11px;}
+    .activity-photo-caption strong{display:block;color:var(--red);font-size:13px;line-height:1.45;}
+    .activity-photo-caption small{display:block;margin-top:4px;color:var(--muted);font-size:11px;}
+    @keyframes activityPhotoScroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+    @media(max-width:760px){.activity-photo-track,.activity-photo-set{gap:10px}.activity-photo-card{flex-basis:230px}.activity-photo-card img{height:145px}}
+    @media(max-width:420px){.activity-photo-card{flex-basis:205px}.activity-photo-card img{height:125px}}
+    @media(prefers-reduced-motion:reduce){.activity-photo-track{animation:none;transform:none;}}
+  </style>
+  <script>
+    (async function loadPublishedActivityPhotos(){
+      const host=document.getElementById('publishedActivityPhotos');
+      if(!host||!window.supabase)return;
+      const SUPABASE_URL='https://qijfoxuumauvnpdgoxjl.supabase.co';
+      const SUPABASE_ANON_KEY='sb_publishable_w5gO3Y-E6DC2tgZG5Jj6eQ_pjzNIIkJ';
+      const BUCKET='post-attachments';
+      const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+      const makeText=(tag,cls,value)=>{const el=document.createElement(tag);if(cls)el.className=cls;el.textContent=value||'';return el;};
+      const dateText=value=>value?new Date(value).toLocaleDateString('vi-VN'):'';
+      try{
+        const [{data:posts,error:postError},{data:orgs,error:orgError}]=await Promise.all([
+          db.from('posts').select('id,organization_id,title,cover_image,published_at,created_at').eq('status','published').order('published_at',{ascending:false}).limit(30),
+          db.from('organizations').select('id,name').eq('is_active',true)
+        ]);
+        if(postError)throw postError;
+        if(orgError)throw orgError;
+        if(!posts||!posts.length){host.replaceChildren(makeText('p','document-state','Chưa có hình ảnh hoạt động được đăng tải.'));return;}
+        const ids=posts.map(p=>p.id);
+        const {data:files,error:fileError}=await db.from('post_attachments').select('id,post_id,file_name,file_path,mime_type,created_at').in('post_id',ids).order('created_at',{ascending:false});
+        if(fileError)console.warn('Không tải được danh sách ảnh hoạt động:',fileError);
+        const orgMap=new Map((orgs||[]).map(o=>[o.id,o.name]));
+        const filesByPost=new Map();
+        for(const f of(files||[])){if(String(f.mime_type||'').startsWith('image/')){if(!filesByPost.has(f.post_id))filesByPost.set(f.post_id,[]);filesByPost.get(f.post_id).push(f);}}
+        const cards=[];
+        for(const post of posts){
+          const postFiles=filesByPost.get(post.id)||[];
+          const candidates=[...postFiles];
+          if(post.cover_image&&!candidates.some(f=>f.file_path===post.cover_image))candidates.unshift({file_name:'Ảnh bìa',file_path:post.cover_image,mime_type:'image/*'});
+          for(const file of candidates){
+            let url='';
+            if(/^https?:\/\//i.test(String(file.file_path||'')))url=file.file_path;
+            else{const {data,error}=await db.storage.from(BUCKET).createSignedUrl(file.file_path,3600);if(!error&&data?.signedUrl)url=data.signedUrl;}
+            if(!url)continue;
+            const card=document.createElement('a');card.className='activity-photo-card';card.href=url;card.target='_blank';card.rel='noopener noreferrer';card.setAttribute('aria-label','Xem ảnh hoạt động: '+(post.title||'Tin hoạt động'));
+            const img=document.createElement('img');img.src=url;img.alt=post.title||'Hình ảnh hoạt động Mặt trận xã Mỹ Đức';img.loading='lazy';
+            const caption=document.createElement('div');caption.className='activity-photo-caption';
+            caption.append(makeText('strong','',post.title||'Hình ảnh hoạt động'));
+            caption.append(makeText('small','',(orgMap.get(post.organization_id)||'Mặt trận xã Mỹ Đức')+' · '+dateText(post.published_at||post.created_at)));
+            card.append(img,caption);cards.push(card);
+            if(cards.length>=12)break;
+          }
+          if(cards.length>=12)break;
+        }
+        if(!cards.length){host.replaceChildren(makeText('p','document-state','Chưa có hình ảnh trong các bài viết đã xuất bản. Hình ảnh sẽ tự động hiển thị khi các tổ chức đăng bài kèm ảnh.'));return;}
+        // Tạo dải ảnh chạy liên tục từ phải sang trái; lặp nội dung đủ dài để không xuất hiện khoảng trống.
+        const marquee=document.createElement('div');marquee.className='activity-photo-marquee';marquee.setAttribute('aria-label','Hình ảnh hoạt động chạy từ phải sang trái');
+        const track=document.createElement('div');track.className='activity-photo-track';
+        const set=document.createElement('div');set.className='activity-photo-set';
+        const copies=Math.max(1,Math.ceil((host.clientWidth||900)/(250*cards.length))+1);
+        for(let i=0;i<copies;i++){
+          for(const card of cards){
+            const item=card.cloneNode(true);
+            if(i>0)item.setAttribute('aria-hidden','true');
+            set.append(item);
+          }
+        }
+        const secondSet=set.cloneNode(true);secondSet.setAttribute('aria-hidden','true');
+        secondSet.querySelectorAll('a').forEach(a=>a.setAttribute('tabindex','-1'));
+        track.append(set,secondSet);
+        const totalItems=copies*cards.length;
+        track.style.setProperty('--activity-scroll-duration',Math.max(18,totalItems*4)+'s');
+        marquee.append(track);host.replaceChildren(marquee);
+      }catch(error){console.error('Lỗi tải hình ảnh hoạt động:',error);host.replaceChildren(makeText('p','document-state','Chưa tải được hình ảnh hoạt động. Vui lòng thử tải lại trang sau ít phút.'));}
+    })();
+  </script>
 
   <script>
     (async function loadPublishedDocuments(){
