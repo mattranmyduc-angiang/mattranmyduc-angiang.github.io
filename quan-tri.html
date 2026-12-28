@@ -1221,7 +1221,7 @@ async function saveOrgBranding(e){
  finally{btn.disabled=false;}
 }
 
-document.querySelectorAll('.nav button').forEach(btn=>btn.addEventListener('click',()=>{
+document.querySelectorAll('.nav button:not([data-intro-tab])').forEach(btn=>btn.addEventListener('click',()=>{
  
 let eventRows=[];
 function setupEvents(){
@@ -1300,7 +1300,7 @@ async function deleteEvent(ev){
  catch(e){document.getElementById('eventStatus').textContent='Không xóa được: '+e.message;}
 }
 
-document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b===btn));
+document.querySelectorAll('.nav button:not([data-intro-tab])').forEach(b=>b.classList.toggle('active',b===btn));
  document.getElementById('accountsPanel').hidden=btn.dataset.panel!=='accounts';
  document.getElementById('adminPostsPanel').hidden=btn.dataset.panel!=='adminPosts';
  document.getElementById('categoriesPanel').hidden=btn.dataset.panel!=='categories';
@@ -1340,7 +1340,7 @@ document.getElementById('introPersonPortrait').addEventListener('change',e=>{con
 document.getElementById('introPersonForm').addEventListener('submit',async e=>{e.preventDefault();const status=document.getElementById('introPersonStatus'),id=document.getElementById('introPersonId').value;const file=document.getElementById('introPersonPortrait').files?.[0];let portraitUrl=introPeople.find(x=>String(x.id)===String(id))?.portrait_url||null;try{if(file){if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('Định dạng ảnh không hợp lệ.');const ext=file.name.split('.').pop().toLowerCase();const path=`introduction/${currentUser.id}/${crypto.randomUUID()}.${ext}`;const {error:upErr}=await client.storage.from('introduction-portraits').upload(path,file,{upsert:false,contentType:file.type});if(upErr)throw upErr;portraitUrl=client.storage.from('introduction-portraits').getPublicUrl(path).data.publicUrl;}const payload={group_type:document.getElementById('introPersonGroup').value,organization_name:document.getElementById('introPersonOrg').value.trim()||null,full_name:document.getElementById('introPersonName').value.trim(),position:document.getElementById('introPersonPosition').value.trim(),phone:document.getElementById('introPersonPhone').value.trim()||null,email:document.getElementById('introPersonEmail').value.trim()||null,bio:document.getElementById('introPersonBio').value.trim()||null,portrait_url:portraitUrl,sort_order:Number(document.getElementById('introPersonOrder').value)||0,is_published:document.getElementById('introPersonPublished').value==='true',updated_at:new Date().toISOString(),updated_by:currentUser.id};const q=id?client.from('introduction_people').update(payload).eq('id',id):client.from('introduction_people').insert(payload);const {error}=await q;if(error)throw error;status.textContent='Đã lưu hồ sơ.';resetIntroPerson();await loadIntroPeople();}catch(err){status.textContent='Không lưu được: '+err.message;}});
 document.getElementById('introChartForm').addEventListener('submit',async e=>{e.preventDefault();const status=document.getElementById('introChartStatus'),id=document.getElementById('introChartId').value,parent=document.getElementById('introChartParent').value; if(id&&parent===id){status.textContent='Một nút không thể là cấp trên của chính nó.';return;}const payload={parent_id:parent?Number(parent):null,title:document.getElementById('introChartTitle').value.trim(),subtitle:document.getElementById('introChartSubtitle').value.trim()||null,sort_order:Number(document.getElementById('introChartOrder').value)||0,is_published:document.getElementById('introChartPublished').value==='true',updated_at:new Date().toISOString(),updated_by:currentUser.id};try{const q=id?client.from('introduction_org_chart').update(payload).eq('id',id):client.from('introduction_org_chart').insert(payload);const {error}=await q;if(error)throw error;status.textContent='Đã lưu sơ đồ tổ chức.';resetIntroChart();await loadIntroChart();}catch(err){status.textContent='Không lưu được: '+err.message;}});
 document.getElementById('introSectionReset').onclick=resetIntroSection;document.getElementById('introSectionsReload').onclick=loadIntroSections;document.getElementById('introPersonReset').onclick=resetIntroPerson;document.getElementById('introPeopleReload').onclick=loadIntroPeople;document.getElementById('introChartReset').onclick=resetIntroChart;document.getElementById('introChartReload').onclick=loadIntroChart;
-document.querySelectorAll('[data-intro-tab]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-intro-tab]').forEach(x=>x.classList.toggle('active',x===b));document.getElementById('introSectionsPane').hidden=b.dataset.introTab!=='sections';document.getElementById('introPeoplePane').hidden=b.dataset.introTab!=='people';document.getElementById('introChartPane').hidden=b.dataset.introTab!=='chart';}));
+document.querySelectorAll('#introSubNav [data-intro-tab]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-intro-tab]').forEach(x=>x.classList.toggle('active',x===b));document.getElementById('introSectionsPane').hidden=b.dataset.introTab!=='sections';document.getElementById('introPeoplePane').hidden=b.dataset.introTab!=='people';document.getElementById('introChartPane').hidden=b.dataset.introTab!=='chart';}));
 
 init();
 </script>
