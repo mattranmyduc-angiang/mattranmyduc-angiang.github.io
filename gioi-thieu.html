@@ -357,13 +357,14 @@ document.addEventListener('click',e=>{if(!e.target.closest('.nav-dropdown'))docu
     card.append(info);return card;
   };
   try{
-    const [sectionsRes,peopleRes,chartRes]=await Promise.all([
+    const [sectionsRes,profilesRes,positionsRes,chartRes]=await Promise.all([
       db.from('introduction_sections').select('slug,title,content,sort_order').eq('is_published',true).order('sort_order').order('id'),
-      db.from('introduction_people').select('group_type,organization_name,full_name,position,portrait_url,phone,email,bio,sort_order').eq('is_published',true).order('group_type').order('sort_order').order('id'),
+      db.from('introduction_people').select('id,full_name,portrait_url,phone,email,bio,is_published').eq('is_published',true),
+      db.from('introduction_positions').select('person_id,group_type,organization_name,position,sort_order').eq('is_published',true).order('group_type').order('sort_order').order('id'),
       db.from('introduction_org_chart').select('id,parent_id,title,subtitle,sort_order').eq('is_published',true).order('sort_order').order('id')
     ]);
-    if(sectionsRes.error)throw sectionsRes.error;if(peopleRes.error)throw peopleRes.error;if(chartRes.error)throw chartRes.error;
-    const sections=sectionsRes.data||[],people=peopleRes.data||[],chart=chartRes.data||[];
+    if(sectionsRes.error)throw sectionsRes.error;if(profilesRes.error)throw profilesRes.error;if(positionsRes.error)throw positionsRes.error;if(chartRes.error)throw chartRes.error;
+    const sections=sectionsRes.data||[],profileMap=new Map((profilesRes.data||[]).map(p=>[String(p.id),p])),people=(positionsRes.data||[]).map(pos=>({...profileMap.get(String(pos.person_id)),...pos})).filter(p=>p.id),chart=chartRes.data||[];
     const sectionIds={'gioi-thieu-chung':'gioi-thieu-chung','chuc-nang-nhiem-vu':'chuc-nang-nhiem-vu'};
     sections.forEach(s=>{const id=sectionIds[s.slug]||s.slug;const section=$(id);if(!section)return;const title=section.querySelector('.section-title');if(title&&s.title)title.textContent=s.title;const old=section.querySelector('[data-intro-dynamic-content]');const content=document.createElement('div');content.dataset.introDynamicContent='true';String(s.content||'').split(/\n{2,}/).map(x=>x.trim()).filter(Boolean).forEach(line=>content.append(text('p',line)));if(old)old.replaceWith(content);else{const target=section.querySelector('.intro-grid > div:first-child')||section;const paragraphs=[...target.querySelectorAll(':scope > p')];if(paragraphs.length){paragraphs.forEach(x=>x.remove());target.prepend(content);}else if(target===section){const first=title?.nextElementSibling;if(first)first.replaceWith(content);else section.append(content);}}});
     const groups=[['standing_committee','ban-thuong-truc','BAN THƯỜNG TRỰC VÀ LÃNH ĐẠO'],['professional_staff','can-bo-chuyen-mon','CÁN BỘ CHUYÊN MÔN']];
