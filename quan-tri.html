@@ -242,6 +242,31 @@
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+// FIX: dieu huong cac tab Quan ly trang Gioi thieu bang su kien capture,
+// doc lap voi cac bo xu ly menu khac trong trang quan tri.
+document.addEventListener('click', function(event) {
+  const tab = event.target.closest && event.target.closest('[data-intro-tab]');
+  if (!tab) return;
+  const panes = {
+    sections: document.getElementById('introSectionsPane'),
+    people: document.getElementById('introPeoplePane'),
+    chart: document.getElementById('introChartPane')
+  };
+  const key = tab.getAttribute('data-intro-tab');
+  if (!Object.prototype.hasOwnProperty.call(panes, key) || !panes[key]) return;
+  event.preventDefault();
+  document.querySelectorAll('[data-intro-tab]').forEach(function(button) {
+    const active = button === tab;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
+  Object.keys(panes).forEach(function(name) {
+    const pane = panes[name];
+    const show = name === key;
+    pane.hidden = !show;
+    pane.style.display = show ? 'block' : 'none';
+  });
+}, true);
 const SUPABASE_URL='https://qijfoxuumauvnpdgoxjl.supabase.co';
 const SUPABASE_ANON_KEY='sb_publishable_w5gO3Y-E6DC2tgZG5Jj6eQ_pjzNIIkJ';
 const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
