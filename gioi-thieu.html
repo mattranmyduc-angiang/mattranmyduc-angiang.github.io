@@ -179,6 +179,13 @@
   }
 }
 
+
+.member-org-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:14px 0 24px}
+.member-org-grid .orgcard{min-width:0}
+.member-org-grid .org-people{display:grid;grid-template-columns:1fr;gap:10px}
+.member-org-grid .person{margin:0;min-width:0}
+@media(max-width:760px){.member-org-grid{grid-template-columns:1fr}}
+
 </style></head><body>
   <div class="topline"><span class="topline-text">Ủy ban Mặt trận Tổ quốc Việt Nam xã Mỹ Đức, tỉnh An Giang - Địa chỉ: ấp Khánh Phát, xã Mỹ Đức, tỉnh An Giang.</span></div>
 
@@ -372,7 +379,44 @@ document.addEventListener('click',e=>{if(!e.target.closest('.nav-dropdown'))docu
     groups.forEach(([type,id])=>{const section=$(id);if(!section)return;const rows=people.filter(p=>p.group_type===type);if(!rows.length)return;const host=section.querySelector('.people');if(!host)return;host.replaceChildren(...rows.map(personCard));});
     const memberRows=people.filter(p=>p.group_type==='member_organization');
     const memberSection=$('to-chuc-thanh-vien');
-    if(memberSection&&memberRows.length){const oldCards=[...memberSection.querySelectorAll('.orgcards')];oldCards.forEach(x=>x.remove());const groupsByName=new Map();memberRows.forEach(p=>{const name=p.organization_name||'Tổ chức thành viên';if(!groupsByName.has(name))groupsByName.set(name,[]);groupsByName.get(name).push(p);});groupsByName.forEach((rows,name)=>{memberSection.append(text('h4',name,'group-title'));const host=text('div','','orgcards');rows.forEach(p=>host.append(personCard(p)));memberSection.append(host);});}
+    if(memberSection){
+      const orgDefs=[
+        {title:'Hội Nông dân xã Mỹ Đức',kind:'political',keys:['hội nông dân']},
+        {title:'Hội Liên hiệp Phụ nữ xã Mỹ Đức',kind:'political',keys:['hội liên hiệp phụ nữ','hội phụ nữ']},
+        {title:'Đoàn Thanh niên xã Mỹ Đức',kind:'political',keys:['đoàn thanh niên','đoàn tncs']},
+        {title:'Hội Cựu chiến binh xã Mỹ Đức',kind:'political',keys:['hội cựu chiến binh']},
+        {title:'Hội Chữ thập đỏ xã Mỹ Đức',kind:'mass',keys:['hội chữ thập đỏ']},
+        {title:'Hội Người cao tuổi xã Mỹ Đức',kind:'mass',keys:['hội người cao tuổi']},
+        {title:'Hội Khuyến học xã Mỹ Đức',kind:'mass',keys:['hội khuyến học']},
+        {title:'Hội Cựu Công an xã Mỹ Đức',kind:'mass',keys:['hội cựu công an']},
+        {title:'Hội Đông y xã Mỹ Đức',kind:'mass',keys:['hội đông y']}
+      ];
+      const norm=v=>(v||'').toLocaleLowerCase('vi').normalize('NFC').replace(/\\s+/g,' ').trim();
+      const matches=(row,def)=>def.keys.some(k=>norm(row.organization_name).includes(norm(k)));
+      const oldCards=[...memberSection.querySelectorAll('.orgcards')];oldCards.forEach(x=>x.remove());
+      [...memberSection.querySelectorAll('.group-title')].forEach(x=>x.remove());
+      const buildGroup=(heading,kind)=>{
+        memberSection.append(text('h4',heading,'group-title'));
+        const grid=text('div','','member-org-grid');
+        orgDefs.filter(d=>d.kind===kind).forEach(def=>{
+          const rows=memberRows.filter(r=>matches(r,def));
+          const card=text('article','','orgcard');
+          card.append(text('h4',def.title));
+          const peopleHost=text('div','','org-people');
+          if(rows.length) rows.forEach(r=>peopleHost.append(personCard(r)));
+          else peopleHost.append(text('p','Thông tin đại diện sẽ được cập nhật.','muted'));
+          card.append(peopleHost);grid.append(card);
+        });
+        memberSection.append(grid);
+      };
+      buildGroup('CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI (04 TỔ CHỨC)','political');
+      buildGroup('CÁC HỘI QUẦN CHÚNG (05 HỘI)','mass');
+      const unmatched=memberRows.filter(r=>!orgDefs.some(d=>matches(r,d)));
+      if(unmatched.length){
+        const heading=text('h4','CÁC TỔ CHỨC KHÁC CẦN PHÂN LOẠI','group-title');memberSection.append(heading);
+        const grid=text('div','','member-org-grid');unmatched.forEach(r=>{const card=text('article','','orgcard');card.append(text('h4',r.organization_name||'Tổ chức thành viên'),personCard(r));grid.append(card);});memberSection.append(grid);
+      }
+    }
     const chartSection=$('so-do-to-chuc');
     if(chartSection){
       const host=chartSection.querySelector('.orgchart');
