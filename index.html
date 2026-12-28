@@ -310,6 +310,48 @@
     }
     .nav-inner a:hover { opacity: .78; }
 
+
+    /* Menu xổ xuống điều hướng chính */
+    .nav-inner { gap: 22px; }
+    .nav-dropdown { position: relative; align-self: stretch; display: flex; align-items: stretch; }
+    .nav-dropdown > summary {
+      list-style: none; display: flex; align-items: center; gap: 7px;
+      padding: 12px 0; color: #fff; cursor: pointer; user-select: none;
+      font-size: 12px; font-weight: 700; white-space: nowrap;
+      transition: opacity .2s ease;
+    }
+    .nav-dropdown > summary::-webkit-details-marker { display: none; }
+    .nav-dropdown > summary::after {
+      content: ""; width: 6px; height: 6px; border-right: 1.5px solid currentColor;
+      border-bottom: 1.5px solid currentColor; transform: rotate(45deg) translateY(-2px);
+      transition: transform .2s ease;
+    }
+    .nav-dropdown:hover > summary, .nav-dropdown:focus-within > summary { opacity: .82; }
+    .nav-dropdown[open] > summary::after { transform: rotate(225deg) translate(-1px,-1px); }
+    .nav-dropdown-menu {
+      display: none; position: absolute; z-index: 1000; top: 100%; left: -14px;
+      min-width: 220px; padding: 7px 0; background: #fff; color: #263445;
+      border: 1px solid #e5e7eb; border-radius: 0 0 7px 7px;
+      box-shadow: 0 9px 24px #00000024;
+    }
+    .nav-dropdown:hover > .nav-dropdown-menu,
+    .nav-dropdown:focus-within > .nav-dropdown-menu,
+    .nav-dropdown[open] > .nav-dropdown-menu { display: block; }
+    .nav-dropdown-menu a {
+      display: block; padding: 10px 15px; color: #263445; font-size: 12px;
+      font-weight: 600; line-height: 1.45; text-decoration: none; white-space: normal;
+    }
+    .nav-dropdown-menu a:hover, .nav-dropdown-menu a:focus { color: var(--red); background: #fff1f1; opacity: 1; }
+    .nav-dropdown-wide > .nav-dropdown-menu { min-width: 285px; }
+    .nav-org-group + .nav-org-group { border-top: 1px solid #ececec; margin-top: 5px; padding-top: 5px; }
+    .nav-dropdown-heading { display: block; padding: 8px 15px 5px; color: #970000; font-size: 10px; font-weight: 800; line-height: 1.4; }
+    @media (max-width: 700px) {
+      .nav-inner { gap: 0 18px; padding: 0 0 4px; }
+      .nav-dropdown { min-height: 42px; }
+      .nav-dropdown-menu { position: absolute; left: 0; top: 100%; max-width: min(88vw, 310px); }
+      .nav-dropdown-wide > .nav-dropdown-menu { min-width: min(285px, 88vw); }
+    }
+
     .container {
       width: min(var(--container), 92%);
       margin: 0 auto;
@@ -1518,12 +1560,55 @@
 
   <nav class="main-nav" aria-label="Điều hướng chính">
     <div class="nav-inner">
-      <a href="#trang-chu">TRANG CHỦ</a>
-      <a href="#mat-tran">HOẠT ĐỘNG MẶT TRẬN</a>
-      <a href="#to-chuc">CÁC TỔ CHỨC</a>
-      <a href="./van-ban.html">VĂN BẢN</a>
-      <a href="#su-kien">SỰ KIỆN</a>
-      <a href="#lien-he">LIÊN HỆ</a>
+      <details class="nav-dropdown">
+        <summary>TRANG CHỦ</summary>
+        <div class="nav-dropdown-menu"><a href="#trang-chu">Trang chủ</a></div>
+      </details>
+      <details class="nav-dropdown">
+        <summary>HOẠT ĐỘNG MẶT TRẬN</summary>
+        <div class="nav-dropdown-menu">
+          <a href="#tin-moi">Tin tức - Hoạt động mới</a>
+          <a href="#mat-tran">Hoạt động Mặt trận</a>
+        </div>
+      </details>
+      <details class="nav-dropdown nav-dropdown-wide">
+        <summary>CÁC TỔ CHỨC</summary>
+        <div class="nav-dropdown-menu nav-org-menu">
+          <div class="nav-org-group">
+            <span class="nav-dropdown-heading">CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI (04 HỘI)</span>
+            <a href="#hoi-nong-dan">Hội Nông dân</a>
+            <a href="#hoi-phu-nu">Hội Liên hiệp Phụ nữ</a>
+            <a href="#doan-thanh-nien">Đoàn Thanh niên</a>
+            <a href="#hoi-cuu-chien-binh">Hội Cựu chiến binh</a>
+          </div>
+          <div class="nav-org-group">
+            <span class="nav-dropdown-heading">CÁC HỘI QUẦN CHÚNG (05 HỘI)</span>
+            <a href="#hoi-chu-thap-do">Hội Chữ thập đỏ</a>
+            <a href="#hoi-nguoi-cao-tuoi">Hội Người cao tuổi</a>
+            <a href="#hoi-khuyen-hoc">Hội Khuyến học</a>
+            <a href="#hoi-cuu-cong-an">Hội Cựu Công an</a>
+            <a href="#hoi-dong-y">Hội Đông y</a>
+          </div>
+        </div>
+      </details>
+      <details class="nav-dropdown">
+        <summary>VĂN BẢN</summary>
+        <div class="nav-dropdown-menu">
+          <a href="./van-ban.html">Văn bản Mặt trận</a>
+          <a href="./van-ban.html">Tra cứu văn bản</a>
+        </div>
+      </details>
+      <details class="nav-dropdown">
+        <summary>SỰ KIỆN</summary>
+        <div class="nav-dropdown-menu"><a href="#su-kien">Lịch hoạt động - Sự kiện</a></div>
+      </details>
+      <details class="nav-dropdown">
+        <summary>LIÊN HỆ</summary>
+        <div class="nav-dropdown-menu">
+          <a href="#lien-he">Thông tin cơ quan</a>
+          <a href="#lien-he" data-open-feedback>Gửi ý kiến, góp ý</a>
+        </div>
+      </details>
     </div>
   </nav>
 
@@ -4049,5 +4134,18 @@ grid-template-columns:
 })();
 </script>
 
+
+  <script>
+    document.querySelectorAll('.nav-dropdown-menu a').forEach(function(link) {
+      link.addEventListener('click', function() {
+        document.querySelectorAll('.nav-dropdown[open]').forEach(function(menu) { menu.removeAttribute('open'); });
+      });
+    });
+    document.addEventListener('click', function(event) {
+      if (!event.target.closest('.nav-dropdown')) {
+        document.querySelectorAll('.nav-dropdown[open]').forEach(function(menu) { menu.removeAttribute('open'); });
+      }
+    });
+  </script>
 </body>
 </html>
