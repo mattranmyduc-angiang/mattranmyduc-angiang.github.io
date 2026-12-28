@@ -647,6 +647,10 @@
       text-decoration: none;
     }
     .footer-links { display: grid; gap: 3px; }
+    .footer-social-links { display: grid; gap: 8px; margin-top: 12px; margin-bottom: 14px; }
+    .footer-social-links a { display: flex; align-items: center; gap: 9px; color: #fff; text-decoration: none; font-size: 13px; line-height: 1.4; transition: color .2s ease, transform .2s ease; }
+    .footer-social-links a:hover, .footer-social-links a:focus-visible { color: #f3d88b; transform: translateX(3px); }
+    .footer-social-icon { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 27px; width: 27px; height: 27px; border-radius: 6px; background: #1877f2; color: #fff; font-size: 17px; font-weight: 700; }
     .footer-visit-stats { margin-top: 14px; }
     .footer-visit-stats h3 { margin-bottom: 8px; }
     .footer-visit-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -1792,6 +1796,17 @@
           <h3>THÔNG TIN LIÊN HỆ</h3>
           <p>Địa chỉ: Ấp Khánh Phát, xã Mỹ Đức, tỉnh An Giang.</p>
           <p>Gửi ý kiến, góp ý: sử dụng chức năng góp ý trên website.</p>
+          <h3>KẾT NỐI VỚI MẶT TRẬN</h3>
+          <div class="footer-social-links" aria-label="Các trang Facebook chính thức và cộng đồng">
+            <a href="https://www.facebook.com/myducqueminh" target="_blank" rel="noopener noreferrer" aria-label="Mở trang Facebook Mỹ Đức quê mình trong tab mới">
+              <span class="footer-social-icon" aria-hidden="true">f</span>
+              <span>Mỹ Đức quê mình</span>
+            </a>
+            <a href="https://www.facebook.com/profile.php?id=61578234599344" target="_blank" rel="noopener noreferrer" aria-label="Mở trang Facebook Ủy ban MTTQVN xã Mỹ Đức trong tab mới">
+              <span class="footer-social-icon" aria-hidden="true">f</span>
+              <span>Ủy ban MTTQVN xã Mỹ Đức</span>
+            </a>
+          </div>
           <div class="footer-visit-stats" aria-label="Thống kê lượt truy cập">
             <h3>THỐNG KÊ TRUY CẬP</h3>
             <div class="footer-visit-grid">
