@@ -343,6 +343,7 @@
     }
     .nav-dropdown-menu a:hover, .nav-dropdown-menu a:focus { color: var(--red); background: #fff1f1; opacity: 1; }
     .nav-dropdown-wide > .nav-dropdown-menu { min-width: 285px; }
+    .nav-activity-menu { min-width: 270px; }
     .nav-org-group + .nav-org-group { border-top: 1px solid #ececec; margin-top: 5px; padding-top: 5px; }
     .nav-dropdown-heading { display: block; padding: 8px 15px 5px; color: #970000; font-size: 10px; font-weight: 800; line-height: 1.4; }
     @media (max-width: 700px) {
@@ -1561,7 +1562,16 @@
   <nav class="main-nav" aria-label="Điều hướng chính">
     <div class="nav-inner">
       <a href="#trang-chu">TRANG CHỦ</a>
-      <a href="#mat-tran">HOẠT ĐỘNG MẶT TRẬN</a>
+      <details class="nav-dropdown nav-dropdown-wide">
+        <summary>HOẠT ĐỘNG MẶT TRẬN</summary>
+        <div class="nav-dropdown-menu nav-activity-menu">
+          <a href="#mat-tran" data-nav-category="tin-noi-bat">Tin nổi bật</a>
+          <a href="#mat-tran" data-nav-category="an-sinh-xa-hoi">An sinh xã hội</a>
+          <a href="#mat-tran" data-nav-category="giam-sat-phan-bien-xa-hoi">Giám sát - Phản biện xã hội</a>
+          <a href="#mat-tran" data-nav-category="dan-toc-ton-giao">Dân tộc - Tôn giáo</a>
+          <a href="#mat-tran" data-nav-category="hoat-dong-khac">Hoạt động khác</a>
+        </div>
+      </details>
       <details class="nav-dropdown nav-dropdown-wide">
         <summary>CÁC TỔ CHỨC</summary>
         <div class="nav-dropdown-menu nav-org-menu">
@@ -3761,6 +3771,8 @@ grid-template-columns:
         const fragment = document.createDocumentFragment();
         for (const category of categories) {
           const section = make('section', 'dynamic-category');
+          section.id = 'mat-tran-chuyen-muc-' + String(category.slug || category.id).toLowerCase().replace(/[^a-z0-9-]+/g, '-');
+          section.dataset.categorySlug = String(category.slug || '');
           const heading = make('div', 'dynamic-category-heading');
           heading.append(make('h3', '', category.name || 'Chuyên mục'));
           const more = make('a', '', 'Xem tất cả ›');
@@ -3812,6 +3824,26 @@ grid-template-columns:
           fragment.append(section);
         }
         host.replaceChildren(fragment);
+        window.openMyDucCategory = function(requestedSlug) {
+          const normalized = String(requestedSlug || '').toLowerCase();
+          const aliases = {
+            'tin-noi-bat': ['tin noi bat', 'tin nổi bật', 'tin tuc noi bat'],
+            'an-sinh-xa-hoi': ['an sinh xa hoi', 'an sinh xã hội'],
+            'giam-sat-phan-bien-xa-hoi': ['giam sat phan bien xa hoi', 'giám sát - phản biện xã hội', 'giám sát phản biện xã hội'],
+            'dan-toc-ton-giao': ['dan toc ton giao', 'dân tộc - tôn giáo', 'dân tộc tôn giáo'],
+            'hoat-dong-khac': ['hoat dong khac', 'hoạt động khác']
+          };
+          const terms = aliases[normalized] || [normalized];
+          const normalizeText = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, ' ').trim();
+          const match = categories.find(category => {
+            const name = normalizeText(category.name);
+            const slug = normalizeText(category.slug);
+            return terms.some(term => { const key = normalizeText(term); return name === key || slug === key || name.includes(key); });
+          });
+          const target = match ? document.getElementById('mat-tran-chuyen-muc-' + String(match.slug || match.id).toLowerCase().replace(/[^a-z0-9-]+/g, '-')) : null;
+          if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          else document.getElementById('mat-tran')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        };
       } catch (error) {
         console.error('Không tải được chuyên mục và bài viết:', error);
         host.replaceChildren(make('p', 'category-empty', 'Chưa thể tải chuyên mục và tin bài. Vui lòng thử tải lại trang sau.'));
@@ -4125,6 +4157,14 @@ grid-template-columns:
     document.querySelectorAll('.nav-dropdown-menu a').forEach(function(link) {
       link.addEventListener('click', function() {
         document.querySelectorAll('.nav-dropdown[open]').forEach(function(menu) { menu.removeAttribute('open'); });
+      });
+    });
+    document.querySelectorAll('[data-nav-category]').forEach(function(link) {
+      link.addEventListener('click', function(event) {
+        event.preventDefault();
+        var slug = link.getAttribute('data-nav-category');
+        if (typeof window.openMyDucCategory === 'function') window.openMyDucCategory(slug);
+        else document.getElementById('mat-tran')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
     });
     document.querySelectorAll('[data-nav-org]').forEach(function(link) {
