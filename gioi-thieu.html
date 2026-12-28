@@ -69,6 +69,116 @@
   #so-do-to-chuc .org-children>.org-node>.orgbox{font-size:13px;}
 }
 
+
+/* Bố cục sơ đồ co giãn theo khung trang, không tạo thanh cuộn ngang */
+#so-do-to-chuc .orgchart{
+  width:100%;
+  max-width:100%;
+  overflow-x:hidden;
+  padding:22px 10px 24px;
+}
+#so-do-to-chuc .org-tree{
+  display:block;
+  width:100%;
+  min-width:0;
+  margin:0 auto;
+}
+#so-do-to-chuc .org-node{
+  width:100%;
+  min-width:0;
+  padding:0 8px;
+}
+#so-do-to-chuc .org-node>.orgbox{
+  width:min(100%, 320px);
+  min-width:0;
+  max-width:100%;
+  margin-left:auto;
+  margin-right:auto;
+  white-space:normal;
+  text-align:center;
+}
+#so-do-to-chuc .org-children{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));
+  gap:22px 14px;
+  width:100%;
+  min-width:0;
+  padding:28px 0 0;
+  margin:6px auto 0;
+}
+#so-do-to-chuc .org-children:before{
+  top:0;
+  left:50%;
+  height:15px;
+}
+#so-do-to-chuc .org-children>.org-node{
+  min-width:0;
+  width:100%;
+  padding:15px 4px 0;
+}
+#so-do-to-chuc .org-children>.org-node:before{
+  display:none;
+}
+#so-do-to-chuc .org-children>.org-node:after{
+  top:0;
+  left:50%;
+  height:15px;
+}
+#so-do-to-chuc .org-children>.org-node>.orgbox{
+  width:100%;
+  max-width:320px;
+  min-width:0;
+}
+@media(max-width:700px){
+  #so-do-to-chuc .orgchart{
+    overflow-x:hidden;
+    padding:14px 2px 8px;
+  }
+  #so-do-to-chuc .org-tree{
+    display:block;
+    width:100%;
+    min-width:0;
+  }
+  #so-do-to-chuc .org-node{
+    padding:0 0 0 10px;
+  }
+  #so-do-to-chuc .org-node>.orgbox{
+    width:100%;
+    max-width:none;
+    margin:0;
+  }
+  #so-do-to-chuc .org-children{
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    gap:10px;
+    padding:12px 0 0 14px;
+    margin:0 0 0 7px;
+    border-left:1.5px solid #a96a6a;
+  }
+  #so-do-to-chuc .org-children:before{
+    display:none;
+  }
+  #so-do-to-chuc .org-children>.org-node{
+    width:100%;
+    padding:0 0 0 12px;
+  }
+  #so-do-to-chuc .org-children>.org-node:before{
+    display:block;
+    top:21px;
+    left:0;
+    right:auto;
+    width:12px;
+    border-top:1.5px solid #a96a6a;
+  }
+  #so-do-to-chuc .org-children>.org-node:after{
+    display:none;
+  }
+  #so-do-to-chuc .org-children>.org-node>.orgbox{
+    width:100%;
+    max-width:none;
+  }
+}
+
 </style></head><body>
   <div class="topline"><span class="topline-text">Ủy ban Mặt trận Tổ quốc Việt Nam xã Mỹ Đức, tỉnh An Giang - Địa chỉ: ấp Khánh Phát, xã Mỹ Đức, tỉnh An Giang.</span></div>
 
