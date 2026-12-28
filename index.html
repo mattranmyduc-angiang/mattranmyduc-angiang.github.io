@@ -1560,55 +1560,31 @@
 
   <nav class="main-nav" aria-label="Điều hướng chính">
     <div class="nav-inner">
-      <details class="nav-dropdown">
-        <summary>TRANG CHỦ</summary>
-        <div class="nav-dropdown-menu"><a href="#trang-chu">Trang chủ</a></div>
-      </details>
-      <details class="nav-dropdown">
-        <summary>HOẠT ĐỘNG MẶT TRẬN</summary>
-        <div class="nav-dropdown-menu">
-          <a href="#tin-moi">Tin tức - Hoạt động mới</a>
-          <a href="#mat-tran">Hoạt động Mặt trận</a>
-        </div>
-      </details>
+      <a href="#trang-chu">TRANG CHỦ</a>
+      <a href="#tin-moi">HOẠT ĐỘNG MẶT TRẬN</a>
       <details class="nav-dropdown nav-dropdown-wide">
         <summary>CÁC TỔ CHỨC</summary>
         <div class="nav-dropdown-menu nav-org-menu">
           <div class="nav-org-group">
             <span class="nav-dropdown-heading">CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI (04 HỘI)</span>
-            <a href="#hoi-nong-dan">Hội Nông dân</a>
-            <a href="#hoi-phu-nu">Hội Liên hiệp Phụ nữ</a>
-            <a href="#doan-thanh-nien">Đoàn Thanh niên</a>
-            <a href="#hoi-cuu-chien-binh">Hội Cựu chiến binh</a>
+            <a href="#to-chuc-hoi-nong-dan" data-nav-org="hoi-nong-dan">Hội Nông dân</a>
+            <a href="#to-chuc-hoi-phu-nu" data-nav-org="hoi-phu-nu">Hội Liên hiệp Phụ nữ</a>
+            <a href="#to-chuc-doan-thanh-nien" data-nav-org="doan-thanh-nien">Đoàn Thanh niên</a>
+            <a href="#to-chuc-hoi-cuu-chien-binh" data-nav-org="hoi-cuu-chien-binh">Hội Cựu chiến binh</a>
           </div>
           <div class="nav-org-group">
             <span class="nav-dropdown-heading">CÁC HỘI QUẦN CHÚNG (05 HỘI)</span>
-            <a href="#hoi-chu-thap-do">Hội Chữ thập đỏ</a>
-            <a href="#hoi-nguoi-cao-tuoi">Hội Người cao tuổi</a>
-            <a href="#hoi-khuyen-hoc">Hội Khuyến học</a>
-            <a href="#hoi-cuu-cong-an">Hội Cựu Công an</a>
-            <a href="#hoi-dong-y">Hội Đông y</a>
+            <a href="#to-chuc-hoi-chu-thap-do" data-nav-org="hoi-chu-thap-do">Hội Chữ thập đỏ</a>
+            <a href="#to-chuc-hoi-nguoi-cao-tuoi" data-nav-org="hoi-nguoi-cao-tuoi">Hội Người cao tuổi</a>
+            <a href="#to-chuc-hoi-khuyen-hoc" data-nav-org="hoi-khuyen-hoc">Hội Khuyến học</a>
+            <a href="#to-chuc-hoi-cuu-cong-an" data-nav-org="hoi-cuu-cong-an">Hội Cựu Công an</a>
+            <a href="#to-chuc-hoi-dong-y" data-nav-org="hoi-dong-y">Hội Đông y</a>
           </div>
         </div>
       </details>
-      <details class="nav-dropdown">
-        <summary>VĂN BẢN</summary>
-        <div class="nav-dropdown-menu">
-          <a href="./van-ban.html">Văn bản Mặt trận</a>
-          <a href="./van-ban.html">Tra cứu văn bản</a>
-        </div>
-      </details>
-      <details class="nav-dropdown">
-        <summary>SỰ KIỆN</summary>
-        <div class="nav-dropdown-menu"><a href="#su-kien">Lịch hoạt động - Sự kiện</a></div>
-      </details>
-      <details class="nav-dropdown">
-        <summary>LIÊN HỆ</summary>
-        <div class="nav-dropdown-menu">
-          <a href="#lien-he">Thông tin cơ quan</a>
-          <a href="#lien-he" data-open-feedback>Gửi ý kiến, góp ý</a>
-        </div>
-      </details>
+      <a href="./van-ban.html">VĂN BẢN</a>
+      <a href="#su-kien">SỰ KIỆN</a>
+      <a href="#lien-he">LIÊN HỆ</a>
     </div>
   </nav>
 
@@ -4054,6 +4030,8 @@ grid-template-columns:
       body.replaceChildren(make('h2','organization-detail-section-title','TIN TỨC – HOẠT ĐỘNG'),make('p','organization-empty','Chưa thể tải tin bài của tổ chức. Vui lòng thử lại sau.'));
     }
   }
+  window.openMyDucOrganization = openOrganization;
+
   async function openOrganizationArticle(post,org,definition){
     const head = make('header','organization-detail-head');
     const back = make('button','organization-detail-back','← Trở về '+definition.name);
@@ -4136,9 +4114,24 @@ grid-template-columns:
 
 
   <script>
+    document.querySelectorAll('.nav-dropdown > summary').forEach(function(summary) {
+      summary.addEventListener('click', function(event) {
+        if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+          event.preventDefault();
+          summary.parentElement.removeAttribute('open');
+        }
+      });
+    });
     document.querySelectorAll('.nav-dropdown-menu a').forEach(function(link) {
       link.addEventListener('click', function() {
         document.querySelectorAll('.nav-dropdown[open]').forEach(function(menu) { menu.removeAttribute('open'); });
+      });
+    });
+    document.querySelectorAll('[data-nav-org]').forEach(function(link) {
+      link.addEventListener('click', function(event) {
+        event.preventDefault();
+        var slug = link.getAttribute('data-nav-org');
+        if (typeof window.openMyDucOrganization === 'function') window.openMyDucOrganization(slug);
       });
     });
     document.addEventListener('click', function(event) {
