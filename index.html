@@ -344,6 +344,7 @@
     .nav-dropdown-menu a:hover, .nav-dropdown-menu a:focus { color: var(--red); background: #fff1f1; opacity: 1; }
     .nav-dropdown-wide > .nav-dropdown-menu { min-width: 285px; }
     .nav-activity-menu { min-width: 270px; }
+    .nav-intro-menu { min-width: 285px; }
     .nav-org-group + .nav-org-group { border-top: 1px solid #ececec; margin-top: 5px; padding-top: 5px; }
     .nav-dropdown-heading { display: block; padding: 8px 15px 5px; color: #970000; font-size: 10px; font-weight: 800; line-height: 1.4; }
     @media (max-width: 700px) {
@@ -1562,6 +1563,16 @@
   <nav class="main-nav" aria-label="Điều hướng chính">
     <div class="nav-inner">
       <a href="#trang-chu">TRANG CHỦ</a>
+      <details class="nav-dropdown nav-dropdown-wide">
+        <summary>GIỚI THIỆU</summary>
+        <div class="nav-dropdown-menu nav-intro-menu">
+          <a href="#lien-he" data-open-agency-info>Giới thiệu chung</a>
+          <a href="#lien-he" data-open-agency-info>Chức năng, nhiệm vụ</a>
+          <a href="#to-chuc">Cơ cấu tổ chức</a>
+          <a href="#lien-he" data-open-agency-info>Ban Thường trực Ủy ban MTTQ Việt Nam xã</a>
+          <a href="#to-chuc">Các tổ chức thành viên</a>
+        </div>
+      </details>
       <details class="nav-dropdown nav-dropdown-wide">
         <summary>HOẠT ĐỘNG MẶT TRẬN</summary>
         <div class="nav-dropdown-menu nav-activity-menu">
