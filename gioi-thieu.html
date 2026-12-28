@@ -197,4 +197,41 @@ document.querySelectorAll('.nav-dropdown-menu a').forEach(a=>a.addEventListener(
 document.addEventListener('click',e=>{if(!e.target.closest('.nav-dropdown'))document.querySelectorAll('.nav-dropdown[open]').forEach(m=>m.removeAttribute('open'));});
 </script>
 
+<script>
+(async function loadIntroductionFromSupabase(){
+  if(!window.supabase) return;
+  const db=window.supabase.createClient('https://qijfoxuumauvnpdgoxjl.supabase.co','sb_publishable_w5gO3Y-E6DC2tgZG5Jj6eQ_pjzNIIkJ',{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+  const $=id=>document.getElementById(id);
+  const text=(tag,value,className)=>{const el=document.createElement(tag);if(className)el.className=className;el.textContent=value??'';return el;};
+  const personCard=p=>{
+    const card=text('article','','person');
+    if(p.portrait_url){const img=document.createElement('img');img.className='portrait';img.src=p.portrait_url;img.alt='Ảnh chân dung '+(p.full_name||'');img.loading='lazy';card.append(img);}
+    else card.append(text('div','Ảnh chân dung\nchưa cập nhật','portrait'));
+    const info=document.createElement('div');info.append(text('h4',p.full_name||'Chưa cập nhật họ tên'),text('div',p.position||'','role'));
+    if(p.bio)info.append(text('p',p.bio));
+    if(p.phone)info.append(text('p','☎ '+p.phone));
+    if(p.email)info.append(text('p','✉ '+p.email));
+    card.append(info);return card;
+  };
+  try{
+    const [sectionsRes,peopleRes,chartRes]=await Promise.all([
+      db.from('introduction_sections').select('slug,title,content,sort_order').eq('is_published',true).order('sort_order').order('id'),
+      db.from('introduction_people').select('group_type,organization_name,full_name,position,portrait_url,phone,email,bio,sort_order').eq('is_published',true).order('group_type').order('sort_order').order('id'),
+      db.from('introduction_org_chart').select('id,parent_id,title,subtitle,sort_order').eq('is_published',true).order('sort_order').order('id')
+    ]);
+    if(sectionsRes.error)throw sectionsRes.error;if(peopleRes.error)throw peopleRes.error;if(chartRes.error)throw chartRes.error;
+    const sections=sectionsRes.data||[],people=peopleRes.data||[],chart=chartRes.data||[];
+    const sectionIds={'gioi-thieu-chung':'gioi-thieu-chung','chuc-nang-nhiem-vu':'chuc-nang-nhiem-vu'};
+    sections.forEach(s=>{const id=sectionIds[s.slug]||s.slug;const section=$(id);if(!section)return;const title=section.querySelector('.section-title');if(title&&s.title)title.textContent=s.title;const old=section.querySelector('[data-intro-dynamic-content]');const content=document.createElement('div');content.dataset.introDynamicContent='true';String(s.content||'').split(/\n{2,}/).map(x=>x.trim()).filter(Boolean).forEach(line=>content.append(text('p',line)));if(old)old.replaceWith(content);else{const target=section.querySelector('.intro-grid > div:first-child')||section;const paragraphs=[...target.querySelectorAll(':scope > p')];if(paragraphs.length){paragraphs.forEach(x=>x.remove());target.prepend(content);}else if(target===section){const first=title?.nextElementSibling;if(first)first.replaceWith(content);else section.append(content);}}});
+    const groups=[['standing_committee','ban-thuong-truc','BAN THƯỜNG TRỰC VÀ LÃNH ĐẠO'],['professional_staff','can-bo-chuyen-mon','CÁN BỘ CHUYÊN MÔN']];
+    groups.forEach(([type,id])=>{const section=$(id);if(!section)return;const rows=people.filter(p=>p.group_type===type);if(!rows.length)return;const host=section.querySelector('.people');if(!host)return;host.replaceChildren(...rows.map(personCard));});
+    const memberRows=people.filter(p=>p.group_type==='member_organization');
+    const memberSection=$('to-chuc-thanh-vien');
+    if(memberSection&&memberRows.length){const oldCards=[...memberSection.querySelectorAll('.orgcards')];oldCards.forEach(x=>x.remove());const groupsByName=new Map();memberRows.forEach(p=>{const name=p.organization_name||'Tổ chức thành viên';if(!groupsByName.has(name))groupsByName.set(name,[]);groupsByName.get(name).push(p);});groupsByName.forEach((rows,name)=>{memberSection.append(text('h4',name,'group-title'));const host=text('div','','orgcards');rows.forEach(p=>host.append(personCard(p)));memberSection.append(host);});}
+    const chartSection=$('so-do-to-chuc');
+    if(chartSection&&chart.length){const host=chartSection.querySelector('.orgchart');if(host){host.replaceChildren();const byParent=new Map();chart.forEach(n=>{const k=n.parent_id==null?'root':String(n.parent_id);if(!byParent.has(k))byParent.set(k,[]);byParent.get(k).push(n);});const render=(node,depth=0)=>{const wrap=text('div','','orgchart');const box=text('div','','orgbox');box.append(text('strong',node.title));if(node.subtitle)box.append(text('small',node.subtitle));wrap.append(box);const children=byParent.get(String(node.id))||[];if(children.length){wrap.append(text('div','','connector'));const row=text('div','','orgrow');children.forEach(ch=>row.append(render(ch,depth+1)));wrap.append(row);}return wrap;};(byParent.get('root')||[]).forEach(n=>host.append(render(n)));}} 
+  }catch(err){console.warn('Không tải được dữ liệu trang Giới thiệu từ Supabase:',err);}
+})();
+</script>
+
 </body></html>
