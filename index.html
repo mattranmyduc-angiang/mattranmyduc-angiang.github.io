@@ -647,6 +647,12 @@
       text-decoration: none;
     }
     .footer-links { display: grid; gap: 3px; }
+    .footer-visit-stats { margin-top: 14px; }
+    .footer-visit-stats h3 { margin-bottom: 8px; }
+    .footer-visit-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .footer-visit-grid > div { min-width: 0; padding: 8px; border: 1px solid #ffffff24; border-radius: 6px; background: #ffffff0a; }
+    .footer-visit-label { display: block; min-height: 28px; color: #d2dbe5; font-size: 10px; line-height: 1.35; }
+    .footer-visit-grid strong { display: block; margin-top: 3px; color: #f3d88b; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
     .copyright {
       padding-top: 12px;
       border-top: 1px solid #ffffff25;
@@ -704,6 +710,8 @@
       .org-card { min-height: 105px; padding: 10px 6px; }
       .org-card h3 { font-size: 11px; }
       .footer-grid { grid-template-columns: 1fr; }
+      .footer-visit-grid { grid-template-columns: 1fr; }
+      .footer-visit-label { min-height: 0; }
       .footer-grid > div:first-child { grid-column: auto; }
     }
 
@@ -1762,22 +1770,33 @@
     <div class="container">
       <div class="footer-grid">
         <div>
-          <h3>ỦY BAN MẶT TRẬN TỔ QUỐC VIỆT NAM XÃ MỸ ĐỨC</h3>
-          <p>Cổng thông tin hoạt động Mặt trận và các tổ chức thành viên. Thông tin được cập nhật phục vụ Nhân dân và cán bộ địa phương.</p>
+          <h3>GIỚI THIỆU</h3>
+          <p><strong>ỦY BAN MẶT TRẬN TỔ QUỐC VIỆT NAM XÃ MỸ ĐỨC</strong></p>
+          <p>Cổng thông tin hoạt động Mặt trận và các tổ chức thành viên; cập nhật thông tin chính thức phục vụ Nhân dân và cán bộ địa phương.</p>
         </div>
         <div>
           <h3>CHUYÊN MỤC</h3>
           <div class="footer-links">
+            <a href="#trang-chu">Trang chủ</a>
             <a href="#mat-tran">Hoạt động Mặt trận</a>
             <a href="#to-chuc">Các tổ chức</a>
-            <a href="./van-ban.html">Văn bản</a>
-            <a href="#su-kien">Sự kiện</a>
-            <a href="#thu-vien">Thư viện</a>
+            <a href="./van-ban.html">Văn bản - Tài liệu</a>
+            <a href="#su-kien">Lịch hoạt động - Sự kiện</a>
+            <a href="#thu-vien">Hình ảnh và video hoạt động</a>
           </div>
         </div>
         <div>
-          <h3>KẾT NỐI</h3>
-          <p>Cập nhật thông tin hoạt động, tin tức và các nội dung chính thức của địa phương.</p>
+          <h3>THÔNG TIN LIÊN HỆ</h3>
+          <p>Địa chỉ: Ấp Khánh Phát, xã Mỹ Đức, tỉnh An Giang.</p>
+          <p>Gửi ý kiến, góp ý: sử dụng chức năng góp ý trên website.</p>
+          <div class="footer-visit-stats" aria-label="Thống kê lượt truy cập">
+            <h3>THỐNG KÊ TRUY CẬP</h3>
+            <div class="footer-visit-grid">
+              <div><span class="footer-visit-label">Tổng lượt truy cập</span><strong id="visitTotal">Đang cập nhật</strong></div>
+              <div><span class="footer-visit-label">Hôm nay</span><strong id="visitToday">Đang cập nhật</strong></div>
+              <div><span class="footer-visit-label">Trong tháng</span><strong id="visitMonth">Đang cập nhật</strong></div>
+            </div>
+          </div>
         </div>
       </div>
       <div class="copyright">© 2026 - Cổng thông tin hoạt động Mặt trận và các tổ chức thành viên xã Mỹ Đức</div>
@@ -1785,6 +1804,35 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    // Thống kê lượt xem toàn website bằng Supabase RPC; không lưu dữ liệu cá nhân.
+    (async function loadPublicVisitStats(){
+      const totalEl = document.getElementById('visitTotal');
+      const todayEl = document.getElementById('visitToday');
+      const monthEl = document.getElementById('visitMonth');
+      if (!totalEl || !todayEl || !monthEl || !window.supabase) return;
+      const db = window.supabase.createClient(
+        'https://qijfoxuumauvnpdgoxjl.supabase.co',
+        'sb_publishable_w5gO3Y-E6DC2tgZG5Jj6eQ_pjzNIIkJ',
+        { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } }
+      );
+      const formatCount = value => Number(value || 0).toLocaleString('vi-VN');
+      try {
+        const { error: recordError } = await db.rpc('record_public_site_visit');
+        if (recordError) throw recordError;
+        const { data, error } = await db.rpc('get_public_site_visit_stats');
+        if (error) throw error;
+        const stats = Array.isArray(data) ? data[0] : data;
+        if (!stats) throw new Error('Không nhận được dữ liệu thống kê.');
+        totalEl.textContent = formatCount(stats.total_visits);
+        todayEl.textContent = formatCount(stats.today_visits);
+        monthEl.textContent = formatCount(stats.month_visits);
+      } catch (error) {
+        console.warn('Chưa tải được thống kê truy cập:', error);
+        [totalEl, todayEl, monthEl].forEach(el => el.textContent = 'Chưa có dữ liệu');
+      }
+    })();
+  </script>
   <script>
     (async function loadPublishedNews(){
       const host = document.getElementById('publishedNewsList');
