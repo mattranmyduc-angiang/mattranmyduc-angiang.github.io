@@ -36,6 +36,9 @@
 @media(max-width:700px){.site-header .header-inner{height:200px;min-height:200px;grid-template-columns:64px minmax(0,1fr);gap:10px;padding:14px 3%}.site-header .masthead-emblem{width:64px;height:70px;padding-right:6px}.site-header .masthead-logo{width:56px;height:56px}.site-header .brand h1{font-size:17px}.site-header .brand-kicker{font-size:13px}.site-header .brand p{font-size:10px}.nav-inner{gap:0 18px;padding:0 0 4px}.nav-dropdown{min-height:42px}.nav-dropdown-menu{left:0;max-width:min(88vw,310px)}.ticker-label{padding:7px 8px;font-size:9px}.ticker-track span{font-size:10px}}
 @media(max-width:460px){.footer-grid{grid-template-columns:1fr}.footer-grid>div:first-child{grid-column:auto}.footer-visit-grid{grid-template-columns:1fr}.footer-visit-label{min-height:0}.site-header .header-inner{grid-template-columns:52px minmax(0,1fr);gap:8px}.site-header .masthead-emblem{width:52px;height:58px}.site-header .masthead-logo{width:46px;height:46px}.site-header .brand h1{font-size:15px}}
 
+
+.orgchart{min-width:0}.orgchart .orgbox{width:max-content;min-width:220px;max-width:min(320px,90vw);overflow-wrap:anywhere}.orgchart .orgrow{align-items:flex-start}.orgchart .orgrow>.orgchart{flex:1 1 220px;max-width:100%}
+@media(max-width:700px){.orgchart{width:100%;gap:8px}.orgchart .orgbox{min-width:0;width:100%;padding:10px 12px}.orgchart .orgrow{flex-direction:column;align-items:stretch;gap:8px}.orgchart .orgrow>.orgchart{width:100%;flex:1 1 auto}.orgchart .connector{height:14px}}
 </style></head><body>
   <div class="topline"><span class="topline-text">Ủy ban Mặt trận Tổ quốc Việt Nam xã Mỹ Đức, tỉnh An Giang - Địa chỉ: ấp Khánh Phát, xã Mỹ Đức, tỉnh An Giang.</span></div>
 
@@ -229,7 +232,46 @@ document.addEventListener('click',e=>{if(!e.target.closest('.nav-dropdown'))docu
     const memberSection=$('to-chuc-thanh-vien');
     if(memberSection&&memberRows.length){const oldCards=[...memberSection.querySelectorAll('.orgcards')];oldCards.forEach(x=>x.remove());const groupsByName=new Map();memberRows.forEach(p=>{const name=p.organization_name||'Tổ chức thành viên';if(!groupsByName.has(name))groupsByName.set(name,[]);groupsByName.get(name).push(p);});groupsByName.forEach((rows,name)=>{memberSection.append(text('h4',name,'group-title'));const host=text('div','','orgcards');rows.forEach(p=>host.append(personCard(p)));memberSection.append(host);});}
     const chartSection=$('so-do-to-chuc');
-    if(chartSection&&chart.length){const host=chartSection.querySelector('.orgchart');if(host){host.replaceChildren();const byParent=new Map();chart.forEach(n=>{const k=n.parent_id==null?'root':String(n.parent_id);if(!byParent.has(k))byParent.set(k,[]);byParent.get(k).push(n);});const render=(node,depth=0)=>{const wrap=text('div','','orgchart');const box=text('div','','orgbox');box.append(text('strong',node.title));if(node.subtitle)box.append(text('small',node.subtitle));wrap.append(box);const children=byParent.get(String(node.id))||[];if(children.length){wrap.append(text('div','','connector'));const row=text('div','','orgrow');children.forEach(ch=>row.append(render(ch,depth+1)));wrap.append(row);}return wrap;};(byParent.get('root')||[]).forEach(n=>host.append(render(n)));}} 
+    if(chartSection){
+      const host=chartSection.querySelector('.orgchart');
+      if(host){
+        host.replaceChildren();
+        if(!chart.length){
+          host.append(text('p','Sơ đồ tổ chức đang được cập nhật. Nội dung sẽ hiển thị sau khi Admin xuất bản các nút sơ đồ.','muted'));
+        }else{
+          const byParent=new Map();
+          chart.forEach(n=>{
+            const key=n.parent_id==null?'root':String(n.parent_id);
+            if(!byParent.has(key))byParent.set(key,[]);
+            byParent.get(key).push(n);
+          });
+          const visited=new Set();
+          const render=(node,depth=0)=>{
+            if(visited.has(String(node.id)))return text('div','Có liên kết vòng trong sơ đồ.','muted');
+            visited.add(String(node.id));
+            const wrap=text('div','','orgchart');
+            const box=text('div','','orgbox');
+            box.append(text('strong',node.title||'Chưa đặt tên'));
+            if(node.subtitle)box.append(text('small',node.subtitle));
+            wrap.append(box);
+            const children=byParent.get(String(node.id))||[];
+            if(children.length){
+              wrap.append(text('div','','connector'));
+              const row=text('div','','orgrow');
+              children.forEach(child=>row.append(render(child,depth+1)));
+              wrap.append(row);
+            }
+            return wrap;
+          };
+          const roots=byParent.get('root')||[];
+          roots.forEach(root=>host.append(render(root)));
+          const orphaned=chart.filter(n=>n.parent_id!=null&&!chart.some(parent=>String(parent.id)===String(n.parent_id)));
+          if(!roots.length||orphaned.length){
+            host.append(text('p','Một số nút sơ đồ chưa có nút cấp trên được xuất bản. Vui lòng kiểm tra trạng thái và quan hệ cấp trên trong trang Quản trị.','muted'));
+          }
+        }
+      }
+    }
   }catch(err){console.warn('Không tải được dữ liệu trang Giới thiệu từ Supabase:',err);}
 })();
 </script>
