@@ -39,6 +39,36 @@
 
 .orgchart{min-width:0}.orgchart .orgbox{width:max-content;min-width:220px;max-width:min(320px,90vw);overflow-wrap:anywhere}.orgchart .orgrow{align-items:flex-start}.orgchart .orgrow>.orgchart{flex:1 1 220px;max-width:100%}
 @media(max-width:700px){.orgchart{width:100%;gap:8px}.orgchart .orgbox{min-width:0;width:100%;padding:10px 12px}.orgchart .orgrow{flex-direction:column;align-items:stretch;gap:8px}.orgchart .orgrow>.orgchart{width:100%;flex:1 1 auto}.orgchart .connector{height:14px}}
+
+/* Sơ đồ tổ chức: nhánh cây cân đối, có đường nối rõ ràng */
+#so-do-to-chuc .orgchart{display:block;overflow-x:auto;padding:22px 8px 28px;}
+#so-do-to-chuc .org-tree{display:flex;justify-content:center;min-width:max-content;margin:0 auto;}
+#so-do-to-chuc .org-node{display:flex;flex-direction:column;align-items:center;position:relative;padding:0 14px;}
+#so-do-to-chuc .org-node>.orgbox{position:relative;z-index:1;min-width:220px;max-width:280px;width:fit-content;}
+#so-do-to-chuc .org-children{display:flex;justify-content:center;align-items:flex-start;position:relative;padding-top:34px;margin-top:6px;}
+#so-do-to-chuc .org-children:before{content:"";position:absolute;top:0;left:50%;height:17px;border-left:1.5px solid #a96a6a;}
+#so-do-to-chuc .org-children>.org-node{padding:17px 12px 0;}
+#so-do-to-chuc .org-children>.org-node:before{content:"";position:absolute;top:0;left:0;right:0;border-top:1.5px solid #a96a6a;}
+#so-do-to-chuc .org-children>.org-node:after{content:"";position:absolute;top:0;left:50%;height:17px;border-left:1.5px solid #a96a6a;}
+#so-do-to-chuc .org-children>.org-node:first-child:before{left:50%;}
+#so-do-to-chuc .org-children>.org-node:last-child:before{right:50%;}
+#so-do-to-chuc .org-children>.org-node:only-child:before{display:none;}
+#so-do-to-chuc .org-node>.orgbox strong{line-height:1.45;}
+#so-do-to-chuc .org-node>.orgbox small{display:block;margin-top:4px;}
+@media(max-width:700px){
+  #so-do-to-chuc .orgchart{overflow:visible;padding:12px 0 8px;}
+  #so-do-to-chuc .org-tree{display:block;min-width:0;width:100%;}
+  #so-do-to-chuc .org-node{align-items:stretch;padding:0 0 0 18px;margin:0;}
+  #so-do-to-chuc .org-node>.orgbox{width:100%;min-width:0;max-width:none;}
+  #so-do-to-chuc .org-children{display:flex;flex-direction:column;align-items:stretch;padding:12px 0 0 16px;margin:0 0 0 8px;border-left:1.5px solid #a96a6a;gap:10px;}
+  #so-do-to-chuc .org-children:before{display:none;}
+  #so-do-to-chuc .org-children>.org-node{padding:0 0 0 14px;}
+  #so-do-to-chuc .org-children>.org-node:before{top:22px;left:0;right:auto;width:14px;border-top:1.5px solid #a96a6a;}
+  #so-do-to-chuc .org-children>.org-node:after{display:none;}
+  #so-do-to-chuc .org-children>.org-node:first-child:before,#so-do-to-chuc .org-children>.org-node:last-child:before{left:0;right:auto;}
+  #so-do-to-chuc .org-children>.org-node>.orgbox{font-size:13px;}
+}
+
 </style></head><body>
   <div class="topline"><span class="topline-text">Ủy ban Mặt trận Tổ quốc Việt Nam xã Mỹ Đức, tỉnh An Giang - Địa chỉ: ấp Khánh Phát, xã Mỹ Đức, tỉnh An Giang.</span></div>
 
@@ -246,25 +276,26 @@ document.addEventListener('click',e=>{if(!e.target.closest('.nav-dropdown'))docu
             byParent.get(key).push(n);
           });
           const visited=new Set();
-          const render=(node,depth=0)=>{
+          const render=(node)=>{
             if(visited.has(String(node.id)))return text('div','Có liên kết vòng trong sơ đồ.','muted');
             visited.add(String(node.id));
-            const wrap=text('div','','orgchart');
+            const wrap=text('div','','org-node');
             const box=text('div','','orgbox');
             box.append(text('strong',node.title||'Chưa đặt tên'));
             if(node.subtitle)box.append(text('small',node.subtitle));
             wrap.append(box);
             const children=byParent.get(String(node.id))||[];
             if(children.length){
-              wrap.append(text('div','','connector'));
-              const row=text('div','','orgrow');
-              children.forEach(child=>row.append(render(child,depth+1)));
-              wrap.append(row);
+              const branch=text('div','','org-children');
+              children.forEach(child=>branch.append(render(child)));
+              wrap.append(branch);
             }
             return wrap;
           };
           const roots=byParent.get('root')||[];
-          roots.forEach(root=>host.append(render(root)));
+          const tree=text('div','','org-tree');
+          roots.forEach(root=>tree.append(render(root)));
+          host.append(tree);
           const orphaned=chart.filter(n=>n.parent_id!=null&&!chart.some(parent=>String(parent.id)===String(n.parent_id)));
           if(!roots.length||orphaned.length){
             host.append(text('p','Một số nút sơ đồ chưa có nút cấp trên được xuất bản. Vui lòng kiểm tra trạng thái và quan hệ cấp trên trong trang Quản trị.','muted'));
