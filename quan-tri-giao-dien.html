@@ -280,9 +280,10 @@ function normalizeFooterSocialLinks(f){
 }
 function currentFooter(){
  const f={};Object.keys(footerDefaults).forEach(k=>{if(k!=='links')f[k]=footerDefaults[k];});
- ['aboutTitle','orgName','aboutText','categoriesTitle','contactTitle','address','feedback','socialTitle','statsTitle','stat1','stat2','stat3','copyright','credit'].forEach(k=>{const id='f'+k.charAt(0).toUpperCase()+k.slice(1);f[k]=$(id).value.trim();});
+ ['aboutTitle','orgName','aboutText','categoriesTitle','contactTitle','address','feedback','socialTitle','statsTitle','stat1','stat2','stat3','copyright','credit'].forEach(k=>{const id='f'+k.charAt(0).toUpperCase()+k.slice(1);const el=$(id);if(!el)throw new Error('Thiếu trường cấu hình Footer: '+id);f[k]=el.value.trim();});
  f.links=readFooterLinkRows();f.socialLinks=readFooterSocialRows();
- ['background','text','heading','fontSize','headingSize','gap','padding'].forEach(k=>{const id='f'+k.charAt(0).toUpperCase()+k.slice(1);f[k]=['fontSize','headingSize','gap','padding'].includes(k)?Number($(id).value):$(id).value;});
+ const footerStyleIds={background:'fBg',text:'fText',heading:'fHeading',fontSize:'fFontSize',headingSize:'fHeadingSize',gap:'fGap',padding:'fPadding'};
+ ['background','text','heading','fontSize','headingSize','gap','padding'].forEach(k=>{const el=$(footerStyleIds[k]);if(!el)throw new Error('Thiếu trường cấu hình Footer: '+k);f[k]=['fontSize','headingSize','gap','padding'].includes(k)?Number(el.value):el.value;});
  return f;
 }
 function setFooterControls(data={}){
@@ -290,7 +291,8 @@ function setFooterControls(data={}){
  const fields=['aboutTitle','orgName','aboutText','categoriesTitle','contactTitle','address','feedback','socialTitle','statsTitle','stat1','stat2','stat3','copyright','credit'];
  fields.forEach(k=>{const id='f'+k.charAt(0).toUpperCase()+k.slice(1);if($(id))$(id).value=f[k]??footerDefaults[k]??'';});
  renderFooterLinkRows(links);renderFooterSocialRows(socialLinks);
- ['background','text','heading','fontSize','headingSize','gap','padding'].forEach(k=>{const id='f'+k.charAt(0).toUpperCase()+k.slice(1);$(id).value=f[k]??footerDefaults[k];});
+ const footerStyleIds={background:'fBg',text:'fText',heading:'fHeading',fontSize:'fFontSize',headingSize:'fHeadingSize',gap:'fGap',padding:'fPadding'};
+ ['background','text','heading','fontSize','headingSize','gap','padding'].forEach(k=>{const el=$(footerStyleIds[k]);if(el)el.value=f[k]??footerDefaults[k];});
 }
 function validFooterUrl(value){return /^(https?:\/\/|#|\.\/|\.\.\/)/i.test(value||'');}
 function validateFooter(f){
