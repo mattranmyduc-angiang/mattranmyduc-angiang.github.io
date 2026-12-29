@@ -21,6 +21,17 @@ main{width:min(1150px,94%);margin:24px auto}.welcome,.panel{background:#fff;bord
 .note{background:#fff8e8;border:1px solid #f0dfb4;color:#73520b;padding:11px;border-radius:8px;font-size:13px;line-height:1.5}
 [hidden]{display:none!important}
 @media(max-width:700px){header{align-items:flex-start}header strong{font-size:15px}.grid{grid-template-columns:1fr}.item{align-items:flex-start}.thumb{width:88px;height:60px}.item-actions{width:100%}}
+
+.editor-layout{display:grid;grid-template-columns:minmax(280px,360px) 1fr;gap:16px;align-items:start}
+.editor-controls{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:14px}
+.editor-preview{width:100%;height:720px;border:1px solid #cbd5e1;border-radius:10px;background:#fff}
+.control-group{padding:12px 0;border-bottom:1px solid var(--line)}.control-group:last-child{border:0}
+.control-group h3{margin:0 0 10px;color:var(--red);font-size:15px}
+.color-row{display:grid;grid-template-columns:1fr 68px;gap:8px;align-items:center}
+input[type=color]{height:42px;padding:3px}.range-line{display:grid;grid-template-columns:1fr 62px;gap:8px;align-items:center}
+.editor-tip{font-size:12px;color:#475467;line-height:1.5;background:#eff6ff;border-radius:8px;padding:10px}
+@media(max-width:900px){.editor-layout{grid-template-columns:1fr}.editor-preview{height:620px}}
+
 </style>
 </head>
 <body>
@@ -68,6 +79,48 @@ main{width:min(1150px,94%);margin:24px auto}.welcome,.panel{background:#fff;bord
    <div class="ticker-preview"><span id="tickerPreview">Nội dung chữ chạy sẽ hiển thị tại đây</span></div>
    <div id="tickerList"></div>
   </section>
+  <section class="panel" id="themePanel">
+   <h2>4. Quản lý phông chữ, cỡ chữ, màu sắc và bố cục</h2>
+   <p class="muted">Điều chỉnh giao diện toàn website. Có thể xem trước ngay trước khi lưu.</p>
+   <div class="editor-layout">
+    <div class="editor-controls">
+     <div class="control-group"><h3>Phông chữ toàn trang</h3>
+      <div class="field"><label for="themeFont">Kiểu chữ</label><select id="themeFont"><option value='"Segoe UI",Tahoma,Arial,sans-serif'>Segoe UI</option><option value='Arial,Helvetica,sans-serif'>Arial</option><option value='Tahoma,Arial,sans-serif'>Tahoma</option><option value='Georgia,serif'>Georgia</option><option value='"Times New Roman",serif'>Times New Roman</option><option value='Verdana,sans-serif'>Verdana</option><option value='Inter,Arial,sans-serif'>Inter</option></select></div>
+      <div class="field"><label for="themeBaseSize">Cỡ chữ nội dung (px)</label><div class="range-line"><input id="themeBaseSize" type="range" min="12" max="22" value="15"><output id="themeBaseSizeOut">15</output></div></div>
+      <div class="field"><label for="themeHeadingSize">Cỡ chữ tiêu đề chính (px)</label><div class="range-line"><input id="themeHeadingSize" type="range" min="18" max="42" value="28"><output id="themeHeadingSizeOut">28</output></div></div>
+      <div class="field"><label for="themeSectionSize">Cỡ chữ tiêu đề khu vực (px)</label><div class="range-line"><input id="themeSectionSize" type="range" min="14" max="32" value="20"><output id="themeSectionSizeOut">20</output></div></div>
+     </div>
+     <div class="control-group"><h3>Màu sắc chung</h3>
+      <div class="field"><label for="themePrimary">Màu chủ đạo</label><div class="color-row"><input id="themePrimaryText" value="#a60000"><input id="themePrimary" type="color" value="#a60000"></div></div>
+      <div class="field"><label for="themeBackground">Màu nền trang</label><div class="color-row"><input id="themeBackgroundText" value="#f3f5f8"><input id="themeBackground" type="color" value="#f3f5f8"></div></div>
+      <div class="field"><label for="themeText">Màu chữ chính</label><div class="color-row"><input id="themeTextText" value="#263445"><input id="themeText" type="color" value="#263445"></div></div>
+     </div>
+     <div class="control-group"><h3>Khoảng cách và khung nội dung</h3>
+      <div class="field"><label for="themeWidth">Chiều rộng nội dung tối đa (px)</label><input id="themeWidth" type="number" min="960" max="1800" value="1400"></div>
+      <div class="field"><label for="themeLineHeight">Chiều cao dòng</label><input id="themeLineHeight" type="number" min="1.2" max="2.2" step="0.05" value="1.6"></div>
+     </div>
+     <div class="actions"><button class="primary" id="saveTheme">Lưu giao diện</button><button class="secondary" id="resetTheme">Khôi phục mặc định</button></div>
+     <div class="status" id="themeStatus" role="status"></div>
+    </div>
+    <div>
+     <div class="editor-tip"><b>Chỉnh sửa trực quan:</b> bấm vào chữ hoặc khu vực trong khung xem trước để chọn phần tử. Có thể sửa nội dung văn bản và lưu riêng cho phần tử đó. Một số nội dung được tải động có thể cần tải lại khung xem trước.</div>
+     <iframe class="editor-preview" id="sitePreview" title="Xem trước website để chỉnh sửa giao diện" src="./index.html?theme_editor_preview=1"></iframe>
+     <div class="editor-controls" style="margin-top:10px">
+      <h3>Phần tử đang chọn</h3>
+      <div class="field"><label for="selectedSelector">Đường dẫn phần tử</label><input id="selectedSelector" readonly placeholder="Bấm vào một nội dung trong khung xem trước"></div>
+      <div class="field"><label for="selectedText">Nội dung văn bản</label><textarea id="selectedText" maxlength="1200" placeholder="Chọn phần tử có nội dung văn bản để chỉnh sửa"></textarea></div>
+      <div class="grid">
+       <div class="field"><label for="selectedFontSize">Cỡ chữ riêng (px)</label><input id="selectedFontSize" type="number" min="8" max="64" placeholder="Theo mặc định"></div>
+       <div class="field"><label for="selectedColor">Màu chữ riêng</label><input id="selectedColor" type="color" value="#263445"></div>
+      </div>
+      <button class="primary" id="saveSelected">Áp dụng phần tử đã chọn</button>
+      <button class="secondary" id="clearSelected">Bỏ tùy chỉnh phần tử</button>
+      <div class="status" id="selectedStatus" role="status"></div>
+     </div>
+    </div>
+   </div>
+  </section>
+  <div class="note">Cấu hình nâng cao được lưu trong cột theme_config của bảng site_settings. Cần chạy tệp SQL nâng cấp đi kèm và thay cả trang quản trị lẫn trang chủ bằng hai tệp đã cập nhật.</div>
   <div class="note">Lưu ý: trang quản trị này chỉ thao tác với cấu hình giao diện. Việc thay đổi giao diện công khai cần trang chủ được kết nối đọc ba bảng site_settings, site_banner_slides và site_ticker_messages.</div>
  </div>
  <p><a class="btn secondary" href="./quan-tri.html">← Quay lại trang quản trị chính</a>　<a class="btn secondary" href="./index.html" target="_blank" rel="noopener">Xem website công khai</a></p>
@@ -78,7 +131,20 @@ const SUPABASE_URL='https://qijfoxuumauvnpdgoxjl.supabase.co';
 const SUPABASE_ANON_KEY='sb_publishable_w5gO3Y-E6DC2tgZG5Jj6eQ_pjzNIIkJ';
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 const $=id=>document.getElementById(id);
-let slides=[],tickers=[];
+let slides=[],tickers=[],themeConfig={global:{},elementStyles:{},elementTexts:{}};
+const themeDefaults={font:'"Segoe UI",Tahoma,Arial,sans-serif',baseSize:15,headingSize:28,sectionSize:20,primary:'#a60000',background:'#f3f5f8',text:'#263445',width:1400,lineHeight:1.6};
+function currentTheme(){return {font:$('themeFont').value,baseSize:Number($('themeBaseSize').value),headingSize:Number($('themeHeadingSize').value),sectionSize:Number($('themeSectionSize').value),primary:$('themePrimary').value,background:$('themeBackground').value,text:$('themeText').value,width:Number($('themeWidth').value),lineHeight:Number($('themeLineHeight').value)};}
+function setThemeControls(g={}){const v={...themeDefaults,...g};$('themeFont').value=v.font;$('themeBaseSize').value=v.baseSize;$('themeHeadingSize').value=v.headingSize;$('themeSectionSize').value=v.sectionSize;$('themePrimary').value=v.primary;$('themePrimaryText').value=v.primary;$('themeBackground').value=v.background;$('themeBackgroundText').value=v.background;$('themeText').value=v.text;$('themeTextText').value=v.text;$('themeWidth').value=v.width;$('themeLineHeight').value=v.lineHeight;updateRangeLabels();}
+function updateRangeLabels(){['themeBaseSize','themeHeadingSize','themeSectionSize'].forEach(id=>$(id+'Out').textContent=$(id).value);}
+function syncColor(id){$(id+'Text').value=$(id).value;previewTheme();}
+function previewTheme(){const frame=$('sitePreview');if(!frame?.contentWindow)return;frame.contentWindow.postMessage({type:'MYDUC_THEME_PREVIEW',theme:currentTheme(),elementStyles:themeConfig.elementStyles||{},elementTexts:themeConfig.elementTexts||{}},location.origin);}
+['themeBaseSize','themeHeadingSize','themeSectionSize','themeWidth','themeLineHeight','themeFont'].forEach(id=>$(id).addEventListener('input',()=>{updateRangeLabels();previewTheme();}));
+[['themePrimary','themePrimaryText'],['themeBackground','themeBackgroundText'],['themeText','themeTextText']].forEach(([color,text])=>{$(color).addEventListener('input',()=>syncColor(color));$(text).addEventListener('change',()=>{if(/^#[0-9a-f]{6}$/i.test($(text).value)){$(color).value=$(text).value;previewTheme();}});});
+window.addEventListener('message',e=>{if(e.origin!==location.origin||e.data?.type!=='MYDUC_ELEMENT_SELECTED')return;$('selectedSelector').value=e.data.selector||'';$('selectedText').value=e.data.text||'';$('selectedFontSize').value=e.data.fontSize||'';$('selectedColor').value=e.data.color||'#263445';say('selectedStatus','Đã chọn phần tử trong bản xem trước.');});
+$('saveSelected').addEventListener('click',()=>{const selector=$('selectedSelector').value;if(!selector)return say('selectedStatus','Hãy chọn một phần tử trong khung xem trước.','error');themeConfig.elementStyles=themeConfig.elementStyles||{};themeConfig.elementTexts=themeConfig.elementTexts||{};themeConfig.elementStyles[selector]={fontSize:$('selectedFontSize').value?Number($('selectedFontSize').value):null,color:$('selectedColor').value};themeConfig.elementTexts[selector]=$('selectedText').value;previewTheme();say('selectedStatus','Đã áp dụng tạm thời. Nhấn “Lưu giao diện” để công khai.','success');});
+$('clearSelected').addEventListener('click',()=>{const s=$('selectedSelector').value;if(!s)return;delete themeConfig.elementStyles[s];delete themeConfig.elementTexts[s];previewTheme();say('selectedStatus','Đã bỏ tùy chỉnh tạm thời.','success');});
+$('saveTheme').addEventListener('click',async()=>{const b=$('saveTheme');b.disabled=true;say('themeStatus','Đang lưu cấu hình giao diện...');try{const {data:{user}}=await db.auth.getUser();themeConfig.global=currentTheme();const {error}=await db.from('site_settings').update({theme_config:themeConfig,updated_by:user.id,updated_at:new Date().toISOString()}).eq('id',1);if(error)throw error;say('themeStatus','Đã lưu giao diện. Tải lại website công khai để xem đầy đủ thay đổi.','success');}catch(e){say('themeStatus','Không lưu được. Hãy chạy SQL nâng cấp trước. Chi tiết: '+e.message,'error');}finally{b.disabled=false;}});
+$('resetTheme').addEventListener('click',()=>{if(!confirm('Khôi phục các thiết lập kiểu chữ và màu sắc mặc định?'))return;themeConfig={global:{...themeDefaults},elementStyles:{},elementTexts:{}};setThemeControls(themeDefaults);$('selectedSelector').value='';$('selectedText').value='';previewTheme();say('themeStatus','Đã khôi phục mặc định trong bản xem trước. Nhấn Lưu giao diện để lưu.');});
 function say(id,msg,kind=''){const el=$(id);el.textContent=msg;el.className='status '+kind;}
 function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function preview(){ $('pvHeading').textContent=$('heading').value;$('pvOrg').textContent=$('orgName').value;$('pvSlogan').textContent=$('slogan').value;$('tickerPreview').textContent=$('tickerText').value||tickers.filter(x=>x.is_active).map(x=>x.message).join('　 ★　 ')||'Nội dung chữ chạy sẽ hiển thị tại đây';}
@@ -99,12 +165,14 @@ async function init(){
   $('profileInfo').textContent='Bạn có quyền quản lý banner, chữ tiêu đề và thông báo chạy.';
   $('workspace').hidden=false;
   await Promise.all([loadSettings(),loadSlides(),loadTickers()]);
+  setThemeControls(themeConfig.global||{});
+  $('sitePreview').addEventListener('load',previewTheme);
  }catch(e){console.error(e);$('pageTitle').textContent='Không thể tải trang quản trị';$('profileInfo').textContent=e.message||'Vui lòng kiểm tra kết nối Supabase.';}
 }
 async function loadSettings(){
  const {data,error}=await db.from('site_settings').select('*').eq('id',1).single();if(error)throw error;
  $('heading').value=data.banner_heading;$('orgName').value=data.organization_name;$('slogan').value=data.banner_slogan;$('caption').value=data.banner_caption;
- $('heightDesktop').value=data.banner_height_desktop;$('heightMobile').value=data.banner_height_mobile;$('interval').value=data.slide_interval_seconds;preview();
+ $('heightDesktop').value=data.banner_height_desktop;$('heightMobile').value=data.banner_height_mobile;$('interval').value=data.slide_interval_seconds;themeConfig=data.theme_config||{global:{},elementStyles:{},elementTexts:{}};preview();
 }
 $('saveSettings').addEventListener('click',async()=>{
  const btn=$('saveSettings');btn.disabled=true;say('settingsStatus','Đang lưu...');
