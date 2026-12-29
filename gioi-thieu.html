@@ -218,6 +218,16 @@
  .person-action{padding:7px 9px;font-size:11px}
 }
 
+
+/* Bảo đảm đủ bốn nút liên hệ luôn hiển thị rõ ràng */
+.person .person-info{flex:1 1 auto;min-width:0}
+.person .person-actions{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;gap:7px!important;margin:10px 0 0!important;align-items:center!important;visibility:visible!important;opacity:1!important}
+.person .person-actions .person-action{display:inline-flex!important;align-items:center!important;justify-content:center!important;visibility:visible!important;opacity:1!important;position:static!important;float:none!important;border:1px solid #d8c77a!important;border-radius:9px!important;padding:7px 11px!important;background:#fff4d3!important;color:#6b4a00!important;font:600 12px Arial,sans-serif!important;line-height:1.25!important;white-space:nowrap!important;cursor:pointer!important}
+.person .person-actions .person-action.call{background:#ad001b!important;border-color:#ad001b!important;color:#fff!important}
+.person .person-actions .person-action.zalo{background:#0875ef!important;border-color:#0875ef!important;color:#fff!important}
+.person .person-actions .person-action.mail{background:#fff0bd!important}
+.person .person-actions .person-action.copy{background:#fff4d3!important}
+
 </style></head><body>
   <div class="topline"><span class="topline-text">Ủy ban Mặt trận Tổ quốc Việt Nam xã Mỹ Đức, tỉnh An Giang - Địa chỉ: ấp Khánh Phát, xã Mỹ Đức, tỉnh An Giang.</span></div>
 
@@ -393,18 +403,20 @@ document.addEventListener('click',e=>{if(!e.target.closest('.nav-dropdown'))docu
     const info=document.createElement('div');info.className='person-info';
     info.append(text('h4',p.full_name||'Chưa cập nhật họ tên'),text('div',p.position||'','role'));
     if(p.bio)info.append(text('p',p.bio));
-    if(p.phone)info.append(text('p','☎ '+p.phone));
+    const rawPhone=String(p.phone||'').trim();
+    if(rawPhone)info.append(text('p','☎ '+rawPhone));
     if(p.email)info.append(text('p','✉ '+p.email));
     const actions=document.createElement('div');actions.className='person-actions';
-    const phone=(p.phone||'').replace(/[^+\\d]/g,'');
-    const addAction=(label,handler,cls='')=>{const b=document.createElement('button');b.type='button';b.className='person-action '+cls;b.textContent=label;b.addEventListener('click',handler);actions.append(b);};
-    if(phone){
-      addAction('Gọi',()=>{location.href='tel:'+phone;},'call');
-      addAction('Zalo',()=>{window.open('https://zalo.me/'+phone.replace(/\\D/g,''),'_blank','noopener');},'zalo');
-      addAction('Sao chép số',async()=>{try{await navigator.clipboard.writeText(p.phone);alert('Đã sao chép số điện thoại.');}catch(e){alert('Số điện thoại: '+p.phone);}},'copy');
+    const phone=rawPhone.replace(/[^0-9+]/g,'');
+    const addAction=(label,handler,cls)=>{const b=document.createElement('button');b.type='button';b.className='person-action '+cls;b.textContent=label;b.addEventListener('click',handler);actions.append(b);};
+    if(rawPhone){
+      addAction('Gọi',()=>{window.location.href='tel:'+phone;},'call');
+      addAction('Zalo',()=>{window.open('https://zalo.me/'+phone.replace(/[^0-9]/g,''),'_blank','noopener,noreferrer');},'zalo');
     }
-    if(p.email)addAction('Mail',()=>{location.href='mailto:'+p.email;},'mail');
-    info.append(actions);card.append(info);return card;
+    if(p.email)addAction('Mail',()=>{window.location.href='mailto:'+p.email;},'mail');
+    if(rawPhone)addAction('Sao chép số',async()=>{try{await navigator.clipboard.writeText(rawPhone);alert('Đã sao chép số điện thoại.');}catch(e){const input=document.createElement('textarea');input.value=rawPhone;document.body.append(input);input.select();try{document.execCommand('copy');alert('Đã sao chép số điện thoại.');}catch(_){alert('Số điện thoại: '+rawPhone);}input.remove();}},'copy');
+    if(actions.children.length)info.append(actions);
+    card.append(info);return card;
   };
   try{
     const [sectionsRes,profilesRes,positionsRes,chartRes]=await Promise.all([
