@@ -24,7 +24,7 @@ main{width:min(1150px,94%);margin:24px auto}.welcome,.panel{background:#fff;bord
 
 .editor-layout{display:grid;grid-template-columns:minmax(280px,360px) 1fr;gap:16px;align-items:start}
 .editor-controls{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:14px}
-.editor-preview{display:block;width:100%;height:720px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;margin:0 auto;transition:width .2s ease}.preview-frame-wrap{width:100%;overflow:auto;background:#e9edf3;padding:8px;border-radius:10px}.preview-frame-wrap[data-device="tablet"] .editor-preview{width:768px;max-width:100%;height:850px}.preview-frame-wrap[data-device="mobile"] .editor-preview{width:390px;max-width:100%;height:780px}
+.editor-preview{display:block;width:1400px;height:900px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;margin:0;transform-origin:top left;transition:transform .2s ease}.preview-frame-wrap{width:100%;height:720px;overflow:hidden;background:#e9edf3;padding:8px;border-radius:10px;position:relative}.preview-frame-wrap .editor-preview{max-width:none}.preview-frame-wrap[data-device="tablet"] .editor-preview{width:768px}.preview-frame-wrap[data-device="mobile"] .editor-preview{width:390px}
 .control-group{padding:12px 0;border-bottom:1px solid var(--line)}.control-group:last-child{border:0}
 .control-group h3{margin:0 0 10px;color:var(--red);font-size:15px}
 .color-row{display:grid;grid-template-columns:1fr 68px;gap:8px;align-items:center}
@@ -121,7 +121,7 @@ input[type=color]{height:42px;padding:3px}.range-line{display:grid;grid-template
       <button type="button" class="secondary small preview-device" data-device="mobile">Điện thoại</button>
       <span class="muted" id="previewDeviceLabel">Xem trước: máy tính</span>
      </div>
-     <div class="preview-frame-wrap" id="previewFrameWrap"><iframe class="editor-preview" id="sitePreview" title="Xem trước website để chỉnh sửa giao diện" src="./index.html?theme_editor_preview=1"></iframe></div>
+     <div class="preview-frame-wrap" id="previewFrameWrap" data-device="desktop"><iframe class="editor-preview" id="sitePreview" title="Xem trước website để chỉnh sửa giao diện" src="./index.html?theme_editor_preview=1"></iframe></div>
      <div class="editor-controls" style="margin-top:10px">
       <h3>Phần tử đang chọn</h3>
       <div class="field"><label for="selectedSelector">Đường dẫn phần tử</label><input id="selectedSelector" readonly placeholder="Bấm vào một nội dung trong khung xem trước"></div>
@@ -169,7 +169,28 @@ function previewTheme(){const frame=$('sitePreview');if(!frame?.contentWindow)re
 ['toplineContent','toplineFontSize','toplineSpeed','toplineTextColor','toplineBackground'].forEach(id=>$(id).addEventListener('input',()=>{themeConfig.topline=currentTopline();previewTheme();}));
 window.addEventListener('message',e=>{if(e.origin!==location.origin||e.data?.type!=='MYDUC_ELEMENT_SELECTED')return;$('selectedSelector').value=e.data.selector||'';$('selectedText').value=e.data.text||'';$('selectedFontSize').value=e.data.fontSize||'';$('selectedColor').value=e.data.color||'#263445';$('selectedBackground').value=e.data.background||'#ffffff';$('selectedUseBackground').checked=false;$('selectedFontFamily').value='';$('selectedWeight').value=e.data.fontWeight||'';$('selectedAlign').value=e.data.textAlign||'';$('selectedLineHeight').value=e.data.lineHeight||'';$('selectedRadius').value=e.data.borderRadius||'';$('selectedPadding').value=e.data.padding||'';say('selectedStatus','Đã chọn phần tử trong bản xem trước.');});
 $('saveSelected').addEventListener('click',()=>{const selector=$('selectedSelector').value;if(!selector)return say('selectedStatus','Hãy chọn một phần tử trong khung xem trước.','error');themeConfig.elementStyles=themeConfig.elementStyles||{};themeConfig.elementTexts=themeConfig.elementTexts||{};const val=id=>$(id).value;const style={fontFamily:val('selectedFontFamily')||null,fontSize:val('selectedFontSize')?Number(val('selectedFontSize')):null,color:val('selectedColor'),backgroundColor:$('selectedUseBackground').checked?val('selectedBackground'):null,fontWeight:val('selectedWeight')||null,textAlign:val('selectedAlign')||null,lineHeight:val('selectedLineHeight')?Number(val('selectedLineHeight')):null,borderRadius:val('selectedRadius')!==''?Number(val('selectedRadius')):null,padding:val('selectedPadding')!==''?Number(val('selectedPadding')):null};Object.keys(style).forEach(k=>{if(style[k]===null)delete style[k];});themeConfig.elementStyles[selector]=style;themeConfig.elementTexts[selector]=val('selectedText');previewTheme();say('selectedStatus','Đã áp dụng tạm thời. Nhấn “Lưu giao diện” để lưu cấu hình.','success');});
-document.querySelectorAll('.preview-device').forEach(btn=>btn.addEventListener('click',()=>{const mode=btn.dataset.device;$('previewFrameWrap').dataset.device=mode;$('previewDeviceLabel').textContent='Xem trước: '+({desktop:'máy tính',tablet:'máy tính bảng',mobile:'điện thoại'}[mode]);}));
+function fitPreviewFrame(){
+ const wrap=$('previewFrameWrap'),frame=$('sitePreview');if(!wrap||!frame)return;
+ const mode=wrap.dataset.device||'desktop';
+ const targetWidth=mode==='mobile'?390:mode==='tablet'?768:1400;
+ const available=Math.max(240,wrap.clientWidth-16);
+ const scale=Math.min(1,available/targetWidth);
+ const visualHeight=wrap.clientHeight-16;
+ frame.style.width=targetWidth+'px';
+ frame.style.height=Math.max(720,Math.ceil(visualHeight/scale))+'px';
+ frame.style.transform='scale('+scale+')';
+ frame.style.transformOrigin='top left';
+}
+document.querySelectorAll('.preview-device').forEach(btn=>btn.addEventListener('click',()=>{
+ const mode=btn.dataset.device;const wrap=$('previewFrameWrap');
+ wrap.dataset.device=mode;
+ $('previewDeviceLabel').textContent='Xem trước: '+({desktop:'máy tính (mô phỏng 1400 px)',tablet:'máy tính bảng (768 px)',mobile:'điện thoại (390 px)'}[mode]);
+ fitPreviewFrame();
+}));
+$('sitePreview').addEventListener('load',fitPreviewFrame);
+if('ResizeObserver' in window){const previewObserver=new ResizeObserver(fitPreviewFrame);previewObserver.observe($('previewFrameWrap'));}
+window.addEventListener('resize',fitPreviewFrame);
+setTimeout(fitPreviewFrame,250);
 $('clearSelected').addEventListener('click',()=>{const s=$('selectedSelector').value;if(!s)return;delete themeConfig.elementStyles[s];delete themeConfig.elementTexts[s];previewTheme();say('selectedStatus','Đã bỏ tùy chỉnh tạm thời.','success');});
 $('saveTheme').addEventListener('click',async()=>{const b=$('saveTheme');b.disabled=true;say('themeStatus','Đang lưu cấu hình giao diện...');try{const {data:{user}}=await db.auth.getUser();themeConfig.global=currentTheme();themeConfig.topline=currentTopline();if(!themeConfig.topline.text)throw new Error('Vui lòng nhập nội dung thanh chữ chạy đầu trang.');if(themeConfig.topline.fontSize<9||themeConfig.topline.fontSize>20||themeConfig.topline.speed<15||themeConfig.topline.speed>120)throw new Error('Cỡ chữ hoặc tốc độ chạy nằm ngoài giới hạn cho phép.');const {error}=await db.from('site_settings').update({theme_config:themeConfig,updated_by:user.id,updated_at:new Date().toISOString()}).eq('id',1);if(error)throw error;say('themeStatus','Đã lưu giao diện. Tải lại website công khai để xem đầy đủ thay đổi.','success');}catch(e){say('themeStatus','Không lưu được. Hãy chạy SQL nâng cấp trước. Chi tiết: '+e.message,'error');}finally{b.disabled=false;}});
 $('resetTheme').addEventListener('click',()=>{if(!confirm('Khôi phục các thiết lập kiểu chữ và màu sắc mặc định?'))return;themeConfig={global:{...themeDefaults},topline:{text:'Ủy ban Mặt trận Tổ quốc Việt Nam xã Mỹ Đức, tỉnh An Giang - Địa chỉ: ấp Khánh Phát, xã Mỹ Đức, tỉnh An Giang.',fontSize:11,speed:48,color:'#ffffff',background:'#a60000'},elementStyles:{},elementTexts:{}};setThemeControls(themeDefaults);setToplineControls(themeConfig.topline);$('selectedSelector').value='';$('selectedText').value='';previewTheme();say('themeStatus','Đã khôi phục mặc định trong bản xem trước. Nhấn Lưu giao diện để lưu.');});
