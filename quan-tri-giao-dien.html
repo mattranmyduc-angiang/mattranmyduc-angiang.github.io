@@ -32,6 +32,19 @@ input[type=color]{height:42px;padding:3px}.range-line{display:grid;grid-template
 .editor-tip{font-size:12px;color:#475467;line-height:1.5;background:#eff6ff;border-radius:8px;padding:10px}
 @media(max-width:900px){.editor-layout{grid-template-columns:1fr}.editor-preview{height:620px}}
 
+
+.footer-links-editor{display:flex;flex-direction:column;gap:10px;margin:10px 0}
+.footer-link-row{display:grid;grid-template-columns:34px minmax(140px,1fr) minmax(180px,1.4fr) auto;gap:8px;align-items:center;padding:10px;border:1px solid #dbe2ea;border-radius:9px;background:#fff}
+.footer-link-row .link-order{font-weight:700;color:#8b1b25;text-align:center}
+.footer-link-row input[type="text"]{min-width:0}
+.footer-link-actions{display:flex;gap:4px;flex-wrap:wrap}
+.footer-link-actions button{padding:7px 9px}
+.footer-link-options{grid-column:2/4;display:flex;gap:16px;align-items:center;flex-wrap:wrap;font-size:12px}
+.footer-link-options label{display:flex;align-items:center;gap:5px;margin:0}
+@media(max-width:700px){.footer-link-row{grid-template-columns:28px 1fr;}.footer-link-row input[data-link-field="name"],.footer-link-row input[data-link-field="url"]{grid-column:2}.footer-link-actions{grid-column:2}.footer-link-options{grid-column:2}}
+.footer-social-row{display:grid;grid-template-columns:130px minmax(130px,1fr) minmax(180px,1.4fr) auto;gap:8px;align-items:center;padding:10px;border:1px solid #dbe2ea;border-radius:9px;background:#fff}
+.footer-social-row select,.footer-social-row input{min-width:0;width:100%}
+@media(max-width:700px){.footer-social-row{grid-template-columns:1fr}.footer-social-row .footer-link-options,.footer-social-row .footer-link-actions{grid-column:1}}
 </style>
 </head>
 <body>
@@ -156,17 +169,19 @@ input[type=color]{height:42px;padding:3px}.range-line{display:grid;grid-template
    <div class="field"><label for="fContactTitle">Tiêu đề cột liên hệ</label><input id="fContactTitle"></div>
    <div class="field"><label for="fAddress">Địa chỉ</label><input id="fAddress"></div>
    <div class="field"><label for="fFeedback">Thông tin góp ý</label><input id="fFeedback"></div>
-   <div class="field"><label for="fSocialTitle">Tiêu đề liên kết mạng xã hội</label><input id="fSocialTitle"></div>
-   <div class="field"><label for="fSocial1Name">Tên Facebook thứ nhất</label><input id="fSocial1Name"></div>
-   <div class="field"><label for="fSocial1Url">Địa chỉ Facebook thứ nhất</label><input id="fSocial1Url"></div>
-   <div class="field"><label for="fSocial2Name">Tên Facebook thứ hai</label><input id="fSocial2Name"></div>
-   <div class="field"><label for="fSocial2Url">Địa chỉ Facebook thứ hai</label><input id="fSocial2Url"></div>
+   <div class="field" style="grid-column:1/-1"><label for="fSocialTitle">Tiêu đề liên kết mạng xã hội và website</label><input id="fSocialTitle">
+    <div id="footerSocialEditor" class="footer-links-editor"></div>
+    <button type="button" class="secondary" id="addFooterSocial">＋ Thêm Facebook / Zalo / Website</button>
+    <p class="muted">Chọn loại liên kết, nhập tên và URL. Hệ thống tự hiển thị biểu tượng tương ứng cùng tên liên kết. Có thể bật/tắt, sắp xếp và mở tab mới.</p>
+   </div>
    <div class="field"><label for="fStatsTitle">Tiêu đề thống kê</label><input id="fStatsTitle"></div>
    <div class="field"><label for="fStat1">Nhãn tổng lượt truy cập</label><input id="fStat1"></div>
    <div class="field"><label for="fStat2">Nhãn lượt truy cập hôm nay</label><input id="fStat2"></div>
    <div class="field"><label for="fStat3">Nhãn lượt truy cập trong tháng</label><input id="fStat3"></div>
    <div class="field" style="grid-column:1/-1"><label>Liên kết chuyên mục (tên và địa chỉ)</label>
-    <div class="grid"><input id="fLink1Name" placeholder="Tên liên kết 1" aria-label="Tên liên kết 1"><input id="fLink1Url" placeholder="Địa chỉ liên kết 1" aria-label="Địa chỉ liên kết 1"><input id="fLink2Name" placeholder="Tên liên kết 2" aria-label="Tên liên kết 2"><input id="fLink2Url" placeholder="Địa chỉ liên kết 2" aria-label="Địa chỉ liên kết 2"><input id="fLink3Name" placeholder="Tên liên kết 3" aria-label="Tên liên kết 3"><input id="fLink3Url" placeholder="Địa chỉ liên kết 3" aria-label="Địa chỉ liên kết 3"><input id="fLink4Name" placeholder="Tên liên kết 4" aria-label="Tên liên kết 4"><input id="fLink4Url" placeholder="Địa chỉ liên kết 4" aria-label="Địa chỉ liên kết 4"><input id="fLink5Name" placeholder="Tên liên kết 5" aria-label="Tên liên kết 5"><input id="fLink5Url" placeholder="Địa chỉ liên kết 5" aria-label="Địa chỉ liên kết 5"><input id="fLink6Name" placeholder="Tên liên kết 6" aria-label="Tên liên kết 6"><input id="fLink6Url" placeholder="Địa chỉ liên kết 6" aria-label="Địa chỉ liên kết 6"></div>
+    <div id="footerLinksEditor" class="footer-links-editor"></div>
+    <button type="button" class="secondary" id="addFooterLink">＋ Thêm liên kết</button>
+    <p class="muted">Có thể thêm tối đa 30 liên kết. Mỗi liên kết có thể bật/tắt, sắp xếp thứ tự và chọn mở trong tab mới.</p>
    </div>
    <div class="field" style="grid-column:1/-1"><label for="fCopyright">Dòng bản quyền</label><input id="fCopyright"></div>
    <div class="field" style="grid-column:1/-1"><label for="fCredit">Dòng thông tin thiết kế và phát triển</label><input id="fCredit"></div>
@@ -207,32 +222,81 @@ const footerDefaults={
  aboutText:'Cổng thông tin hoạt động Mặt trận và các tổ chức thành viên; cập nhật thông tin chính thức phục vụ Nhân dân và cán bộ địa phương.',
  categoriesTitle:'CHUYÊN MỤC',contactTitle:'THÔNG TIN LIÊN HỆ',
  address:'Địa chỉ: Ấp Khánh Phát, xã Mỹ Đức, tỉnh An Giang.',feedback:'Gửi ý kiến, góp ý: sử dụng chức năng góp ý trên website.',
- socialTitle:'KẾT NỐI VỚI MẶT TRẬN',social1Name:'Mỹ Đức quê mình',social1Url:'https://www.facebook.com/myducqueminh',
- social2Name:'Ủy ban MTTQVN xã Mỹ Đức',social2Url:'https://www.facebook.com/profile.php?id=61578234599344',
+ socialTitle:'KẾT NỐI VỚI MẶT TRẬN',socialLinks:[{type:'facebook',name:'Mỹ Đức quê mình',url:'https://www.facebook.com/myducqueminh',enabled:true,newTab:true},{type:'facebook',name:'Ủy ban MTTQVN xã Mỹ Đức',url:'https://www.facebook.com/profile.php?id=61578234599344',enabled:true,newTab:true}],
  statsTitle:'THỐNG KÊ TRUY CẬP',stat1:'Tổng lượt truy cập',stat2:'Hôm nay',stat3:'Trong tháng',
- links:[{name:'Trang chủ',url:'#trang-chu'},{name:'Hoạt động Mặt trận',url:'#mat-tran'},{name:'Các tổ chức',url:'#to-chuc'},{name:'Văn bản - Tài liệu',url:'./van-ban.html'},{name:'Lịch hoạt động - Sự kiện',url:'#su-kien'},{name:'Hình ảnh và video hoạt động',url:'#thu-vien'}],
+ links:[{name:'Trang chủ',url:'#trang-chu',enabled:true,newTab:false},{name:'Hoạt động Mặt trận',url:'#mat-tran',enabled:true,newTab:false},{name:'Các tổ chức',url:'#to-chuc',enabled:true,newTab:false},{name:'Văn bản - Tài liệu',url:'./van-ban.html',enabled:true,newTab:false},{name:'Lịch hoạt động - Sự kiện',url:'#su-kien',enabled:true,newTab:false},{name:'Hình ảnh và video hoạt động',url:'#thu-vien',enabled:true,newTab:false}],
  copyright:'© 2026 - Cổng thông tin hoạt động Mặt trận và các tổ chức thành viên xã Mỹ Đức',
  credit:'Thiết kế và phát triển: Phan Văn Lôi – Chuyên viên Ủy ban Mặt trận Tổ quốc Việt Nam xã Mỹ Đức, tỉnh An Giang.',
  background:'#14283d',text:'#d2dbe5',heading:'#f3d88b',fontSize:11,headingSize:12,gap:36,padding:28
 };
+
+function readFooterLinkRows(){
+ return Array.from(document.querySelectorAll('#footerLinksEditor .footer-link-row')).map(row=>({
+  name:row.querySelector('[data-link-field="name"]').value.trim(),
+  url:row.querySelector('[data-link-field="url"]').value.trim(),
+  enabled:row.querySelector('[data-link-field="enabled"]').checked,
+  newTab:row.querySelector('[data-link-field="newTab"]').checked
+ }));
+}
+function renderFooterLinkRows(items){
+ const host=$('footerLinksEditor');if(!host)return;host.innerHTML='';
+ (Array.isArray(items)?items:[]).slice(0,30).forEach((item,index)=>{
+  const row=document.createElement('div');row.className='footer-link-row';
+  const order=document.createElement('div');order.className='link-order';order.textContent=String(index+1);
+  const name=document.createElement('input');name.type='text';name.placeholder='Tên liên kết';name.value=item.name||'';name.dataset.linkField='name';name.setAttribute('aria-label','Tên liên kết '+(index+1));
+  const url=document.createElement('input');url.type='text';url.placeholder='Địa chỉ liên kết (URL)';url.value=item.url||'';url.dataset.linkField='url';url.setAttribute('aria-label','Địa chỉ liên kết '+(index+1));
+  const actions=document.createElement('div');actions.className='footer-link-actions';
+  [['↑','up'],['↓','down'],['Xóa','remove']].forEach(([label,action])=>{const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=label;b.dataset.linkAction=action;actions.appendChild(b);});
+  const options=document.createElement('div');options.className='footer-link-options';
+  const enabledLabel=document.createElement('label');const enabled=document.createElement('input');enabled.type='checkbox';enabled.checked=item.enabled!==false;enabled.dataset.linkField='enabled';enabledLabel.append(enabled,' Hiển thị');
+  const tabLabel=document.createElement('label');const tab=document.createElement('input');tab.type='checkbox';tab.checked=item.newTab===true;tab.dataset.linkField='newTab';tabLabel.append(tab,' Mở trong tab mới');
+  options.append(enabledLabel,tabLabel);row.append(order,name,url,actions,options);host.appendChild(row);
+ });
+}
+
+function readFooterSocialRows(){return Array.from(document.querySelectorAll('#footerSocialEditor .footer-social-row')).map(row=>({type:row.querySelector('[data-social-field="type"]').value,name:row.querySelector('[data-social-field="name"]').value.trim(),url:row.querySelector('[data-social-field="url"]').value.trim(),enabled:row.querySelector('[data-social-field="enabled"]').checked,newTab:row.querySelector('[data-social-field="newTab"]').checked}));}
+function renderFooterSocialRows(items){
+ const host=$('footerSocialEditor');if(!host)return;host.replaceChildren();
+ (Array.isArray(items)?items:[]).slice(0,30).forEach((item,index)=>{
+  const row=document.createElement('div');row.className='footer-social-row';
+  const type=document.createElement('select');type.dataset.socialField='type';type.setAttribute('aria-label','Loại liên kết '+(index+1));
+  [['facebook','Facebook'],['zalo','Zalo'],['website','Website'],['other','Khác']].forEach(([v,label])=>{const o=document.createElement('option');o.value=v;o.textContent=label;type.appendChild(o);});type.value=['facebook','zalo','website','other'].includes(item.type)?item.type:'other';
+  const name=document.createElement('input');name.type='text';name.placeholder='Tên hiển thị';name.value=item.name||'';name.dataset.socialField='name';
+  const url=document.createElement('input');url.type='url';url.placeholder='https://...';url.value=item.url||'';url.dataset.socialField='url';
+  const actions=document.createElement('div');actions.className='footer-link-actions';
+  [['↑','up'],['↓','down'],['Xóa','remove']].forEach(([label,action])=>{const btn=document.createElement('button');btn.type='button';btn.className='secondary';btn.textContent=label;btn.dataset.socialAction=action;actions.appendChild(btn);});
+  const options=document.createElement('div');options.className='footer-link-options';
+  const el=document.createElement('label'),ec=document.createElement('input');ec.type='checkbox';ec.checked=item.enabled!==false;ec.dataset.socialField='enabled';el.append(ec,' Hiển thị');
+  const tl=document.createElement('label'),tc=document.createElement('input');tc.type='checkbox';tc.checked=item.newTab!==false;tc.dataset.socialField='newTab';tl.append(tc,' Mở trong tab mới');
+  options.append(el,tl);row.append(type,name,url,actions,options);host.appendChild(row);
+ });
+}
+function normalizeFooterSocialLinks(f){
+ if(Array.isArray(f.socialLinks))return f.socialLinks;
+ return [
+  {type:'facebook',name:f.social1Name||'Mỹ Đức quê mình',url:f.social1Url||'https://www.facebook.com/myducqueminh',enabled:true,newTab:true},
+  {type:'facebook',name:f.social2Name||'Ủy ban MTTQVN xã Mỹ Đức',url:f.social2Url||'https://www.facebook.com/profile.php?id=61578234599344',enabled:true,newTab:true}
+ ];
+}
 function currentFooter(){
  const f={};Object.keys(footerDefaults).forEach(k=>{if(k!=='links')f[k]=footerDefaults[k];});
- ['aboutTitle','orgName','aboutText','categoriesTitle','contactTitle','address','feedback','socialTitle','social1Name','social1Url','social2Name','social2Url','statsTitle','stat1','stat2','stat3','copyright','credit'].forEach(k=>{const id='f'+k.charAt(0).toUpperCase()+k.slice(1);f[k]=$(id).value.trim();});
- f.links=Array.from({length:6},(_,i)=>({name:$('fLink'+(i+1)+'Name').value.trim(),url:$('fLink'+(i+1)+'Url').value.trim()}));
+ ['aboutTitle','orgName','aboutText','categoriesTitle','contactTitle','address','feedback','socialTitle','statsTitle','stat1','stat2','stat3','copyright','credit'].forEach(k=>{const id='f'+k.charAt(0).toUpperCase()+k.slice(1);f[k]=$(id).value.trim();});
+ f.links=readFooterLinkRows();f.socialLinks=readFooterSocialRows();
  ['background','text','heading','fontSize','headingSize','gap','padding'].forEach(k=>{const id='f'+k.charAt(0).toUpperCase()+k.slice(1);f[k]=['fontSize','headingSize','gap','padding'].includes(k)?Number($(id).value):$(id).value;});
  return f;
 }
 function setFooterControls(data={}){
- const f={...footerDefaults,...data};const links=Array.isArray(f.links)?f.links:footerDefaults.links;
- const fields=['aboutTitle','orgName','aboutText','categoriesTitle','contactTitle','address','feedback','socialTitle','social1Name','social1Url','social2Name','social2Url','statsTitle','stat1','stat2','stat3','copyright','credit'];
+ const f={...footerDefaults,...data};const links=Array.isArray(f.links)?f.links:footerDefaults.links;const socialLinks=normalizeFooterSocialLinks(f);
+ const fields=['aboutTitle','orgName','aboutText','categoriesTitle','contactTitle','address','feedback','socialTitle','statsTitle','stat1','stat2','stat3','copyright','credit'];
  fields.forEach(k=>{const id='f'+k.charAt(0).toUpperCase()+k.slice(1);if($(id))$(id).value=f[k]??footerDefaults[k]??'';});
- links.forEach((v,i)=>{if(i<6){$('fLink'+(i+1)+'Name').value=v.name||'';$('fLink'+(i+1)+'Url').value=v.url||'';}});
+ renderFooterLinkRows(links);renderFooterSocialRows(socialLinks);
  ['background','text','heading','fontSize','headingSize','gap','padding'].forEach(k=>{const id='f'+k.charAt(0).toUpperCase()+k.slice(1);$(id).value=f[k]??footerDefaults[k];});
 }
 function validFooterUrl(value){return /^(https?:\/\/|#|\.\/|\.\.\/)/i.test(value||'');}
 function validateFooter(f){
- for(const key of ['social1Url','social2Url'])if(!/^https:\/\//i.test(f[key]))throw new Error('Địa chỉ Facebook phải bắt đầu bằng https://');
- f.links.forEach((l,i)=>{if(!l.name||!validFooterUrl(l.url))throw new Error('Liên kết chuyên mục '+(i+1)+' cần có tên và địa chỉ hợp lệ.');});
+ if(!Array.isArray(f.socialLinks)||f.socialLinks.length>30)throw new Error('Danh sách liên kết mạng xã hội tối đa 30 mục.');
+ f.socialLinks.forEach((item,i)=>{if(item.enabled!==false&&(!item.name||!/^https:\/\//i.test(item.url||'')))throw new Error('Liên kết '+(i+1)+' đang bật cần có tên và URL bắt đầu bằng https://.');if(item.name&&!/^https:\/\//i.test(item.url||''))throw new Error('URL liên kết '+(i+1)+' không hợp lệ.');});
+ f.links.forEach((l,i)=>{if(l.enabled!==false&&(!l.name||!validFooterUrl(l.url)))throw new Error('Liên kết chuyên mục '+(i+1)+' đang bật cần có tên và địa chỉ hợp lệ.');if(l.name&&!validFooterUrl(l.url))throw new Error('Địa chỉ liên kết '+(i+1)+' không hợp lệ.');});
  if(!f.aboutTitle||!f.orgName||!f.contactTitle||!f.address)throw new Error('Vui lòng nhập đủ tiêu đề, tên cơ quan và địa chỉ Footer.');
  if(f.fontSize<10||f.fontSize>20||f.headingSize<10||f.headingSize>24||f.gap<8||f.gap>80||f.padding<8||f.padding>80)throw new Error('Thông số trình bày Footer nằm ngoài giới hạn cho phép.');
 }
@@ -268,6 +332,26 @@ window.addEventListener('resize',fitPreviewFrame);
 setTimeout(fitPreviewFrame,250);
 $('clearSelected').addEventListener('click',()=>{const s=$('selectedSelector').value;if(!s)return;delete themeConfig.elementStyles[s];delete themeConfig.elementTexts[s];previewTheme();say('selectedStatus','Đã bỏ tùy chỉnh tạm thời.','success');});
 document.querySelectorAll('#footerPanel input,#footerPanel textarea').forEach(el=>el.addEventListener('input',()=>previewTheme()));
+$('addFooterLink').addEventListener('click',()=>{
+ const links=readFooterLinkRows();if(links.length>=30){say('footerStatus','Đã đạt giới hạn 30 liên kết.','error');return;}
+ links.push({name:'',url:'',enabled:true,newTab:false});renderFooterLinkRows(links);previewTheme();
+ const last=$('footerLinksEditor').lastElementChild;last?.querySelector('[data-link-field="name"]')?.focus();
+});
+$('footerLinksEditor').addEventListener('input',()=>previewTheme());
+$('footerLinksEditor').addEventListener('change',()=>previewTheme());
+$('addFooterSocial').addEventListener('click',()=>{const rows=readFooterSocialRows();if(rows.length>=30){say('footerStatus','Đã đạt giới hạn 30 liên kết mạng xã hội/website.','error');return;}rows.push({type:'facebook',name:'',url:'',enabled:true,newTab:true});renderFooterSocialRows(rows);previewTheme();$('footerSocialEditor').lastElementChild?.querySelector('[data-social-field="name"]')?.focus();});
+$('footerSocialEditor').addEventListener('input',()=>previewTheme());
+$('footerSocialEditor').addEventListener('change',()=>previewTheme());
+$('footerSocialEditor').addEventListener('click',event=>{const btn=event.target.closest('button[data-social-action]');if(!btn)return;const row=btn.closest('.footer-social-row');const rows=readFooterSocialRows();const i=Array.from($('footerSocialEditor').children).indexOf(row);const a=btn.dataset.socialAction;if(a==='remove')rows.splice(i,1);else if(a==='up'&&i>0)[rows[i-1],rows[i]]=[rows[i],rows[i-1]];else if(a==='down'&&i<rows.length-1)[rows[i+1],rows[i]]=[rows[i],rows[i+1]];renderFooterSocialRows(rows);previewTheme();});
+$('footerLinksEditor').addEventListener('click',event=>{
+ const button=event.target.closest('button[data-link-action]');if(!button)return;
+ const row=button.closest('.footer-link-row');const rows=readFooterLinkRows();const index=Array.from($('footerLinksEditor').children).indexOf(row);
+ const action=button.dataset.linkAction;
+ if(action==='remove'){rows.splice(index,1);}
+ else if(action==='up'&&index>0){[rows[index-1],rows[index]]=[rows[index],rows[index-1]];}
+ else if(action==='down'&&index<rows.length-1){[rows[index+1],rows[index]]=[rows[index],rows[index+1]];}
+ renderFooterLinkRows(rows);previewTheme();
+});
 $('saveFooter').addEventListener('click',async()=>{
  const b=$('saveFooter');b.disabled=true;say('footerStatus','Đang lưu cấu hình Footer...');
  try{
