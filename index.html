@@ -2273,6 +2273,35 @@
   </script>
 
   <script>
+    // Bộ máy áp dụng cấu hình giao diện do Admin Mặt trận quản lý.
+    function applyMyDucTheme(config){
+      const global=config?.global||{};
+      const root=document.documentElement;
+      const set=(name,value)=>{if(value!==undefined&&value!==null&&value!=='')root.style.setProperty(name,String(value));};
+      set('--red',global.primary);set('--red-dark',global.primary);set('--page',global.background);set('--ink',global.text);
+      set('--site-font',global.font);set('--site-base-size',(Number(global.baseSize)||15)+'px');set('--site-heading-size',(Number(global.headingSize)||28)+'px');set('--site-section-size',(Number(global.sectionSize)||20)+'px');set('--container',(Number(global.width)||1400)+'px');set('--site-line-height',Number(global.lineHeight)||1.6);
+      if(global.font)document.body.style.fontFamily=global.font;
+      if(global.baseSize)document.body.style.fontSize=global.baseSize+'px';
+      if(global.lineHeight)document.body.style.lineHeight=global.lineHeight;
+      document.querySelectorAll('.brand h1').forEach(el=>{if(global.headingSize)el.style.fontSize=global.headingSize+'px';});
+      document.querySelectorAll('.section-title,.section-heading,h2').forEach(el=>{if(global.sectionSize)el.style.fontSize=global.sectionSize+'px';});
+      const styles=config?.elementStyles||{},texts=config?.elementTexts||{};
+      function applySpecific(){
+        Object.entries(styles).forEach(([selector,style])=>{try{document.querySelectorAll(selector).forEach(el=>{if(style?.fontSize)el.style.fontSize=style.fontSize+'px';if(style?.color)el.style.color=style.color;});}catch(e){}});
+        Object.entries(texts).forEach(([selector,value])=>{try{document.querySelectorAll(selector).forEach(el=>{if(el.children.length===0&&el.textContent!==value)el.textContent=value;});}catch(e){}});
+      }
+      applySpecific();
+      if(!window.__myducThemeObserver){window.__myducThemeObserver=new MutationObserver(()=>applySpecific());window.__myducThemeObserver.observe(document.body,{childList:true,subtree:true});}
+    }
+    // Chế độ xem trước: cho phép Admin bấm chọn phần tử trên website trong iframe.
+    (function enableMyDucVisualEditor(){
+      if(new URLSearchParams(location.search).get('theme_editor_preview')!=='1'||window.parent===window)return;
+      let selected=null;
+      const makeSelector=el=>{if(el.id)return '#'+CSS.escape(el.id);const parts=[];while(el&&el.nodeType===1&&el!==document.body){let part=el.tagName.toLowerCase();if(el.classList.length)part+='.'+[...el.classList].slice(0,2).map(CSS.escape).join('.');else{const siblings=[...el.parentElement.children].filter(x=>x.tagName===el.tagName);if(siblings.length>1)part+=':nth-of-type('+(siblings.indexOf(el)+1)+')';}parts.unshift(part);el=el.parentElement;}return 'body>'+parts.join('>');};
+      document.addEventListener('click',event=>{const el=event.target.closest('h1,h2,h3,h4,p,span,a,button,label,li,strong,small,div');if(!el||el===document.body)return;event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();if(selected)selected.style.outline='';selected=el;selected.style.outline='2px dashed #e11d48';const selector=makeSelector(el);const cs=getComputedStyle(el);window.parent.postMessage({type:'MYDUC_ELEMENT_SELECTED',selector,text:el.children.length===0?el.textContent.trim():'',fontSize:parseInt(cs.fontSize,10),color:rgbToHex(cs.color)},location.origin);},true);
+      window.addEventListener('message',event=>{if(event.origin!==location.origin||event.data?.type!=='MYDUC_THEME_PREVIEW')return;const c=event.data.theme||{};applyMyDucTheme({global:c,elementStyles:event.data.elementStyles||{},elementTexts:event.data.elementTexts||{}});});
+      function rgbToHex(rgb){const m=rgb.match(/\d+/g);return m?'#'+m.slice(0,3).map(x=>Number(x).toString(16).padStart(2,'0')).join(''):'#263445';}
+    })();
     // Nạp cấu hình giao diện công khai do Admin quản lý trong Supabase.
     (async function loadAdminManagedAppearance(){
       const SUPABASE_URL = 'https://qijfoxuumauvnpdgoxjl.supabase.co';
@@ -2295,6 +2324,7 @@
         if (messagesError) throw messagesError;
 
         if (settings) {
+          applyMyDucTheme(settings.theme_config || {});
           const kicker = document.querySelector('.brand-kicker');
           const title = document.querySelector('.brand h1');
           const slogan = document.querySelector('.brand p');
@@ -4191,39 +4221,5 @@ grid-template-columns:
       }
     });
   </script>
-
-
-
-
-<script>
-/* Deep-link từ trang Giới thiệu: đợi chức năng tổ chức sẵn sàng rồi mở đúng hội. */
-(function () {
-  const allowed = new Set([
-    'hoi-nong-dan','hoi-phu-nu','doan-thanh-nien','hoi-cuu-chien-binh',
-    'hoi-chu-thap-do','hoi-nguoi-cao-tuoi','hoi-khuyen-hoc','hoi-cuu-cong-an','hoi-dong-y'
-  ]);
-  const params = new URLSearchParams(window.location.search);
-  const slug = params.get('org');
-  if (!slug || !allowed.has(slug)) return;
-
-  let tries = 0;
-  const maxTries = 100;
-  const timer = window.setInterval(() => {
-    tries++;
-    if (typeof window.openMyDucOrganization === 'function') {
-      window.clearInterval(timer);
-      try {
-        window.openMyDucOrganization(slug);
-      } catch (error) {
-        console.error('Lỗi mở giao diện tổ chức:', slug, error);
-      }
-    } else if (tries >= maxTries) {
-      window.clearInterval(timer);
-      console.error('Chức năng mở tổ chức chưa được khởi tạo:', slug);
-    }
-  }, 100);
-})();
-</script>
-
 </body>
 </html>
