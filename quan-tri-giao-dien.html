@@ -24,7 +24,7 @@ main{width:min(1150px,94%);margin:24px auto}.welcome,.panel{background:#fff;bord
 
 .editor-layout{display:grid;grid-template-columns:minmax(280px,360px) 1fr;gap:16px;align-items:start}
 .editor-controls{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:14px}
-.editor-preview{width:100%;height:720px;border:1px solid #cbd5e1;border-radius:10px;background:#fff}
+.editor-preview{display:block;width:100%;height:720px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;margin:0 auto;transition:width .2s ease}.preview-frame-wrap{width:100%;overflow:auto;background:#e9edf3;padding:8px;border-radius:10px}.preview-frame-wrap[data-device="tablet"] .editor-preview{width:768px;max-width:100%;height:850px}.preview-frame-wrap[data-device="mobile"] .editor-preview{width:390px;max-width:100%;height:780px}
 .control-group{padding:12px 0;border-bottom:1px solid var(--line)}.control-group:last-child{border:0}
 .control-group h3{margin:0 0 10px;color:var(--red);font-size:15px}
 .color-row{display:grid;grid-template-columns:1fr 68px;gap:8px;align-items:center}
@@ -36,7 +36,7 @@ input[type=color]{height:42px;padding:3px}.range-line{display:grid;grid-template
 </head>
 <body>
 <header>
- <div><strong>QUẢN TRỊ GIAO DIỆN WEBSITE MẶT TRẬN XÃ MỸ ĐỨC</strong><small>Quản lý banner, hình ảnh trình chiếu và thông báo chạy</small></div>
+ <div><strong>QUẢN TRỊ GIAO DIỆN WEBSITE MẶT TRẬN XÃ MỸ ĐỨC</strong><small>Quản trị toàn diện nội dung trình bày, kiểu chữ, màu sắc và bố cục website</small></div>
  <button class="logout" id="logoutBtn">Đăng xuất</button>
 </header>
 <main>
@@ -104,15 +104,28 @@ input[type=color]{height:42px;padding:3px}.range-line{display:grid;grid-template
     </div>
     <div>
      <div class="editor-tip"><b>Chỉnh sửa trực quan:</b> bấm vào chữ hoặc khu vực trong khung xem trước để chọn phần tử. Có thể sửa nội dung văn bản và lưu riêng cho phần tử đó. Một số nội dung được tải động có thể cần tải lại khung xem trước.</div>
-     <iframe class="editor-preview" id="sitePreview" title="Xem trước website để chỉnh sửa giao diện" src="./index.html?theme_editor_preview=1"></iframe>
+     <div class="actions" style="margin:10px 0">
+      <button type="button" class="secondary small preview-device" data-device="desktop">Máy tính</button>
+      <button type="button" class="secondary small preview-device" data-device="tablet">Máy tính bảng</button>
+      <button type="button" class="secondary small preview-device" data-device="mobile">Điện thoại</button>
+      <span class="muted" id="previewDeviceLabel">Xem trước: máy tính</span>
+     </div>
+     <div class="preview-frame-wrap" id="previewFrameWrap"><iframe class="editor-preview" id="sitePreview" title="Xem trước website để chỉnh sửa giao diện" src="./index.html?theme_editor_preview=1"></iframe></div>
      <div class="editor-controls" style="margin-top:10px">
       <h3>Phần tử đang chọn</h3>
       <div class="field"><label for="selectedSelector">Đường dẫn phần tử</label><input id="selectedSelector" readonly placeholder="Bấm vào một nội dung trong khung xem trước"></div>
       <div class="field"><label for="selectedText">Nội dung văn bản</label><textarea id="selectedText" maxlength="1200" placeholder="Chọn phần tử có nội dung văn bản để chỉnh sửa"></textarea></div>
       <div class="grid">
+       <div class="field"><label for="selectedFontFamily">Phông chữ riêng</label><select id="selectedFontFamily"><option value="">Theo mặc định</option><option value='"Segoe UI",Tahoma,Arial,sans-serif'>Segoe UI</option><option value="Arial,Helvetica,sans-serif">Arial</option><option value="Tahoma,Arial,sans-serif">Tahoma</option><option value="Georgia,serif">Georgia</option><option value='"Times New Roman",serif'>Times New Roman</option><option value="Verdana,sans-serif">Verdana</option><option value="Inter,Arial,sans-serif">Inter</option></select></div>
        <div class="field"><label for="selectedFontSize">Cỡ chữ riêng (px)</label><input id="selectedFontSize" type="number" min="8" max="64" placeholder="Theo mặc định"></div>
        <div class="field"><label for="selectedColor">Màu chữ riêng</label><input id="selectedColor" type="color" value="#263445"></div>
+       <div class="field"><label><input id="selectedUseBackground" type="checkbox" style="width:auto"> Áp dụng màu nền riêng</label><input id="selectedBackground" type="color" value="#ffffff"></div>
+       <div class="field"><label for="selectedWeight">Độ đậm chữ</label><select id="selectedWeight"><option value="">Theo mặc định</option><option value="400">Bình thường</option><option value="500">Hơi đậm</option><option value="600">Đậm vừa</option><option value="700">Đậm</option><option value="800">Rất đậm</option></select></div>
+       <div class="field"><label for="selectedAlign">Căn chỉnh</label><select id="selectedAlign"><option value="">Theo mặc định</option><option value="left">Căn trái</option><option value="center">Căn giữa</option><option value="right">Căn phải</option><option value="justify">Căn đều</option></select></div>
+       <div class="field"><label for="selectedLineHeight">Chiều cao dòng</label><input id="selectedLineHeight" type="number" min="1" max="2.5" step="0.05" placeholder="Theo mặc định"></div>
+       <div class="field"><label for="selectedRadius">Bo góc (px)</label><input id="selectedRadius" type="number" min="0" max="40" placeholder="Theo mặc định"></div>
       </div>
+      <div class="field"><label for="selectedPadding">Khoảng đệm bên trong (px)</label><input id="selectedPadding" type="number" min="0" max="60" placeholder="Theo mặc định"></div>
       <button class="primary" id="saveSelected">Áp dụng phần tử đã chọn</button>
       <button class="secondary" id="clearSelected">Bỏ tùy chỉnh phần tử</button>
       <div class="status" id="selectedStatus" role="status"></div>
@@ -140,8 +153,9 @@ function syncColor(id){$(id+'Text').value=$(id).value;previewTheme();}
 function previewTheme(){const frame=$('sitePreview');if(!frame?.contentWindow)return;frame.contentWindow.postMessage({type:'MYDUC_THEME_PREVIEW',theme:currentTheme(),elementStyles:themeConfig.elementStyles||{},elementTexts:themeConfig.elementTexts||{}},location.origin);}
 ['themeBaseSize','themeHeadingSize','themeSectionSize','themeWidth','themeLineHeight','themeFont'].forEach(id=>$(id).addEventListener('input',()=>{updateRangeLabels();previewTheme();}));
 [['themePrimary','themePrimaryText'],['themeBackground','themeBackgroundText'],['themeText','themeTextText']].forEach(([color,text])=>{$(color).addEventListener('input',()=>syncColor(color));$(text).addEventListener('change',()=>{if(/^#[0-9a-f]{6}$/i.test($(text).value)){$(color).value=$(text).value;previewTheme();}});});
-window.addEventListener('message',e=>{if(e.origin!==location.origin||e.data?.type!=='MYDUC_ELEMENT_SELECTED')return;$('selectedSelector').value=e.data.selector||'';$('selectedText').value=e.data.text||'';$('selectedFontSize').value=e.data.fontSize||'';$('selectedColor').value=e.data.color||'#263445';say('selectedStatus','Đã chọn phần tử trong bản xem trước.');});
-$('saveSelected').addEventListener('click',()=>{const selector=$('selectedSelector').value;if(!selector)return say('selectedStatus','Hãy chọn một phần tử trong khung xem trước.','error');themeConfig.elementStyles=themeConfig.elementStyles||{};themeConfig.elementTexts=themeConfig.elementTexts||{};themeConfig.elementStyles[selector]={fontSize:$('selectedFontSize').value?Number($('selectedFontSize').value):null,color:$('selectedColor').value};themeConfig.elementTexts[selector]=$('selectedText').value;previewTheme();say('selectedStatus','Đã áp dụng tạm thời. Nhấn “Lưu giao diện” để công khai.','success');});
+window.addEventListener('message',e=>{if(e.origin!==location.origin||e.data?.type!=='MYDUC_ELEMENT_SELECTED')return;$('selectedSelector').value=e.data.selector||'';$('selectedText').value=e.data.text||'';$('selectedFontSize').value=e.data.fontSize||'';$('selectedColor').value=e.data.color||'#263445';$('selectedBackground').value=e.data.background||'#ffffff';$('selectedUseBackground').checked=false;$('selectedFontFamily').value='';$('selectedWeight').value=e.data.fontWeight||'';$('selectedAlign').value=e.data.textAlign||'';$('selectedLineHeight').value=e.data.lineHeight||'';$('selectedRadius').value=e.data.borderRadius||'';$('selectedPadding').value=e.data.padding||'';say('selectedStatus','Đã chọn phần tử trong bản xem trước.');});
+$('saveSelected').addEventListener('click',()=>{const selector=$('selectedSelector').value;if(!selector)return say('selectedStatus','Hãy chọn một phần tử trong khung xem trước.','error');themeConfig.elementStyles=themeConfig.elementStyles||{};themeConfig.elementTexts=themeConfig.elementTexts||{};const val=id=>$(id).value;const style={fontFamily:val('selectedFontFamily')||null,fontSize:val('selectedFontSize')?Number(val('selectedFontSize')):null,color:val('selectedColor'),backgroundColor:$('selectedUseBackground').checked?val('selectedBackground'):null,fontWeight:val('selectedWeight')||null,textAlign:val('selectedAlign')||null,lineHeight:val('selectedLineHeight')?Number(val('selectedLineHeight')):null,borderRadius:val('selectedRadius')!==''?Number(val('selectedRadius')):null,padding:val('selectedPadding')!==''?Number(val('selectedPadding')):null};Object.keys(style).forEach(k=>{if(style[k]===null)delete style[k];});themeConfig.elementStyles[selector]=style;themeConfig.elementTexts[selector]=val('selectedText');previewTheme();say('selectedStatus','Đã áp dụng tạm thời. Nhấn “Lưu giao diện” để lưu cấu hình.','success');});
+document.querySelectorAll('.preview-device').forEach(btn=>btn.addEventListener('click',()=>{const mode=btn.dataset.device;$('previewFrameWrap').dataset.device=mode;$('previewDeviceLabel').textContent='Xem trước: '+({desktop:'máy tính',tablet:'máy tính bảng',mobile:'điện thoại'}[mode]);}));
 $('clearSelected').addEventListener('click',()=>{const s=$('selectedSelector').value;if(!s)return;delete themeConfig.elementStyles[s];delete themeConfig.elementTexts[s];previewTheme();say('selectedStatus','Đã bỏ tùy chỉnh tạm thời.','success');});
 $('saveTheme').addEventListener('click',async()=>{const b=$('saveTheme');b.disabled=true;say('themeStatus','Đang lưu cấu hình giao diện...');try{const {data:{user}}=await db.auth.getUser();themeConfig.global=currentTheme();const {error}=await db.from('site_settings').update({theme_config:themeConfig,updated_by:user.id,updated_at:new Date().toISOString()}).eq('id',1);if(error)throw error;say('themeStatus','Đã lưu giao diện. Tải lại website công khai để xem đầy đủ thay đổi.','success');}catch(e){say('themeStatus','Không lưu được. Hãy chạy SQL nâng cấp trước. Chi tiết: '+e.message,'error');}finally{b.disabled=false;}});
 $('resetTheme').addEventListener('click',()=>{if(!confirm('Khôi phục các thiết lập kiểu chữ và màu sắc mặc định?'))return;themeConfig={global:{...themeDefaults},elementStyles:{},elementTexts:{}};setThemeControls(themeDefaults);$('selectedSelector').value='';$('selectedText').value='';previewTheme();say('themeStatus','Đã khôi phục mặc định trong bản xem trước. Nhấn Lưu giao diện để lưu.');});
@@ -162,7 +176,7 @@ async function init(){
    $('accessDenied').hidden=false;return;
   }
   $('pageTitle').textContent='Xin chào, Quản trị viên Mặt trận';
-  $('profileInfo').textContent='Bạn có quyền quản lý banner, chữ tiêu đề và thông báo chạy.';
+  $('profileInfo').textContent='Bạn có quyền quản lý giao diện chung của website Mặt trận xã Mỹ Đức.';
   $('workspace').hidden=false;
   await Promise.all([loadSettings(),loadSlides(),loadTickers()]);
   setThemeControls(themeConfig.global||{});
