@@ -4192,33 +4192,36 @@ grid-template-columns:
     });
   </script>
 
+
+
+
 <script>
-/* Mở trực tiếp giao diện hoạt động của tổ chức khi được gọi từ trang Giới thiệu. */
+/* Deep-link từ trang Giới thiệu: đợi chức năng tổ chức sẵn sàng rồi mở đúng hội. */
 (function () {
-  function openOrganizationFromLink() {
-    const params = new URLSearchParams(window.location.search);
-    const slug = params.get('org');
-    if (!slug) return;
+  const allowed = new Set([
+    'hoi-nong-dan','hoi-phu-nu','doan-thanh-nien','hoi-cuu-chien-binh',
+    'hoi-chu-thap-do','hoi-nguoi-cao-tuoi','hoi-khuyen-hoc','hoi-cuu-cong-an','hoi-dong-y'
+  ]);
+  const params = new URLSearchParams(window.location.search);
+  const slug = params.get('org');
+  if (!slug || !allowed.has(slug)) return;
 
-    let attempts = 0;
-    const maxAttempts = 40;
-    const timer = window.setInterval(function () {
-      attempts += 1;
-      if (typeof window.openMyDucOrganization === 'function') {
-        window.clearInterval(timer);
+  let tries = 0;
+  const maxTries = 100;
+  const timer = window.setInterval(() => {
+    tries++;
+    if (typeof window.openMyDucOrganization === 'function') {
+      window.clearInterval(timer);
+      try {
         window.openMyDucOrganization(slug);
-      } else if (attempts >= maxAttempts) {
-        window.clearInterval(timer);
-        console.error('Không tìm thấy chức năng mở trang tổ chức:', slug);
+      } catch (error) {
+        console.error('Lỗi mở giao diện tổ chức:', slug, error);
       }
-    }, 150);
-  }
-
-  if (document.readyState === 'complete') {
-    openOrganizationFromLink();
-  } else {
-    window.addEventListener('load', openOrganizationFromLink, { once: true });
-  }
+    } else if (tries >= maxTries) {
+      window.clearInterval(timer);
+      console.error('Chức năng mở tổ chức chưa được khởi tạo:', slug);
+    }
+  }, 100);
 })();
 </script>
 
