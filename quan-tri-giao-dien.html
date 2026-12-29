@@ -55,6 +55,11 @@ input[type=color]{height:42px;padding:3px}.range-line{display:grid;grid-template
 .version-item-actions{display:flex;gap:6px;flex-wrap:wrap}
 .version-item-actions button{white-space:nowrap}
 @media(max-width:700px){.version-item{flex-direction:column}.version-item-actions{width:100%}}
+
+.backup-tools{margin-top:16px;padding:14px;border:1px solid #dbe2ea;border-radius:10px;background:#f8fafc}
+.backup-tools h3{margin:0 0 6px;color:#8b1b25;font-size:15px}
+.file-import-label{display:inline-flex;align-items:center;justify-content:center;padding:10px 14px;border-radius:8px;background:#edf1f5;color:#263445;font-weight:700;cursor:pointer}
+.file-import-label:hover{background:#e2e8f0}
 </style>
 </head>
 <body>
@@ -221,6 +226,16 @@ input[type=color]{height:42px;padding:3px}.range-line{display:grid;grid-template
   <div class="actions">
    <button class="primary" id="saveThemeVersion">Lưu phiên bản hiện tại</button>
    <button class="secondary" id="refreshThemeVersions">Tải lại lịch sử</button>
+  </div>
+  <div class="backup-tools">
+   <h3>Sao lưu độc lập bằng tệp JSON</h3>
+   <p class="muted">Xuất cấu hình giao diện hiện tại ra máy tính hoặc nhập tệp JSON đã sao lưu trước đó. Khi nhập, hệ thống sẽ tự lưu một phiên bản dự phòng trên Supabase trước khi áp dụng.</p>
+   <div class="actions">
+    <button type="button" class="secondary" id="exportThemeJson">↓ Xuất bản sao lưu JSON</button>
+    <label class="file-import-label" for="importThemeJson">↑ Chọn tệp JSON để nhập</label>
+    <input id="importThemeJson" type="file" accept=".json,application/json" hidden>
+   </div>
+   <div class="status" id="jsonBackupStatus" role="status"></div>
   </div>
   <div class="status" id="versionStatus" role="status"></div>
   <div id="themeVersionsList" class="version-list"><p class="muted">Đang tải lịch sử phiên bản...</p></div>
@@ -468,7 +483,83 @@ $('saveThemeVersion').addEventListener('click',async()=>{
  }catch(e){setVersionStatus('Không lưu được phiên bản: '+e.message,'error');}
  finally{b.disabled=false;}
 });
+
 $('refreshThemeVersions').addEventListener('click',loadThemeVersions);
+
+const THEME_JSON_FORMAT='myduc-theme-backup';
+const THEME_JSON_SCHEMA=1;
+const THEME_JSON_MAX_BYTES=2*1024*1024;
+function setJsonBackupStatus(message,kind=''){say('jsonBackupStatus',message,kind);}
+function downloadJsonFile(filename,object){
+ const text=JSON.stringify(object,null,2);
+ const blob=new Blob([text],{type:'application/json;charset=utf-8'});
+ const url=URL.createObjectURL(blob);
+ const link=document.createElement('a');
+ link.href=url;link.download=filename;document.body.appendChild(link);link.click();link.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+$('exportThemeJson').addEventListener('click',async()=>{
+ const button=$('exportThemeJson');button.disabled=true;setJsonBackupStatus('Đang tạo tệp sao lưu...');
+ try{
+  const snapshot=await fetchCurrentSettingsSnapshot();
+  const backup={
+   format:THEME_JSON_FORMAT,
+   schemaVersion:THEME_JSON_SCHEMA,
+   exportedAt:new Date().toISOString(),
+   description:'Bản sao lưu cấu hình giao diện Website Mặt trận xã Mỹ Đức. Không bao gồm bài viết, tài khoản, dữ liệu thống kê hoặc tệp ảnh.',
+   settings:snapshot
+  };
+  const stamp=new Date().toISOString().replace(/[:.]/g,'-');
+  downloadJsonFile('sao-luu-giao-dien-mat-tran-my-duc-'+stamp+'.json',backup);
+  setJsonBackupStatus('Đã xuất tệp JSON sao lưu. Hãy lưu tệp ở nơi an toàn ngoài Supabase.','success');
+ }catch(e){setJsonBackupStatus('Không xuất được tệp JSON: '+e.message,'error');}
+ finally{button.disabled=false;}
+});
+function validateThemeJsonBackup(value){
+ if(!value||typeof value!=='object'||Array.isArray(value))throw new Error('Tệp JSON không đúng cấu trúc.');
+ if(value.format!==THEME_JSON_FORMAT)throw new Error('Không nhận diện được định dạng tệp sao lưu của website Mặt trận xã Mỹ Đức.');
+ if(value.schemaVersion!==THEME_JSON_SCHEMA)throw new Error('Phiên bản cấu trúc tệp không được hỗ trợ.');
+ const s=value.settings;
+ if(!s||typeof s!=='object'||Array.isArray(s))throw new Error('Tệp không có phần cấu hình settings hợp lệ.');
+ const allowed=new Set(VERSION_SNAPSHOT_FIELDS);
+ const clean={};
+ for(const key of Object.keys(s)){
+  if(!allowed.has(key))continue;
+  clean[key]=s[key];
+ }
+ if(!clean.theme_config||typeof clean.theme_config!=='object'||Array.isArray(clean.theme_config))throw new Error('Thiếu cấu hình theme_config hoặc dữ liệu không hợp lệ.');
+ if(clean.theme_config.global!==undefined&&(typeof clean.theme_config.global!=='object'||clean.theme_config.global===null||Array.isArray(clean.theme_config.global)))throw new Error('Cấu hình kiểu chữ/màu sắc không hợp lệ.');
+ if(clean.theme_config.footer!==undefined&&(typeof clean.theme_config.footer!=='object'||clean.theme_config.footer===null||Array.isArray(clean.theme_config.footer)))throw new Error('Cấu hình Footer không hợp lệ.');
+ if(clean.theme_config.topline!==undefined&&(typeof clean.theme_config.topline!=='object'||clean.theme_config.topline===null||Array.isArray(clean.theme_config.topline)))throw new Error('Cấu hình thanh chữ chạy không hợp lệ.');
+ for(const key of ['banner_heading','organization_name','banner_slogan','banner_caption']){
+  if(clean[key]!==undefined&&typeof clean[key]!=='string')throw new Error('Trường '+key+' phải là văn bản.');
+ }
+ for(const key of ['banner_height_desktop','banner_height_mobile','slide_interval_seconds']){
+  if(clean[key]!==undefined&&(!Number.isFinite(Number(clean[key]))||Number(clean[key])<0))throw new Error('Giá trị '+key+' không hợp lệ.');
+ }
+ return clean;
+}
+$('importThemeJson').addEventListener('change',async(event)=>{
+ const input=event.target,file=input.files&&input.files[0];if(!file)return;
+ input.value='';
+ if(file.size>THEME_JSON_MAX_BYTES){setJsonBackupStatus('Tệp quá lớn. Chỉ nhận tệp JSON tối đa 2 MB.','error');return;}
+ if(!confirm('Nhập cấu hình từ tệp "'+file.name+'"? Hệ thống sẽ tự sao lưu cấu hình hiện tại trước khi thay thế.'))return;
+ setJsonBackupStatus('Đang đọc và kiểm tra tệp JSON...');
+ try{
+  const raw=await file.text();
+  let parsed;try{parsed=JSON.parse(raw);}catch(_){throw new Error('Tệp không phải JSON hợp lệ.');}
+  const payload=validateThemeJsonBackup(parsed);
+  const {data:{user},error:userError}=await db.auth.getUser();
+  if(userError)throw userError;if(!user)throw new Error('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+  await createThemeVersion('Sao lưu tự động trước khi nhập JSON','Tự động lưu cấu hình hiện tại trước khi nhập tệp: '+file.name);
+  payload.updated_by=user.id;payload.updated_at=new Date().toISOString();
+  const {error:updateError}=await db.from('site_settings').update(payload).eq('id',1);
+  if(updateError)throw updateError;
+  await loadSettings();await loadThemeVersions();
+  setJsonBackupStatus('Nhập cấu hình thành công. Hãy tải lại website công khai để kiểm tra.','success');
+ }catch(e){setJsonBackupStatus('Không nhập được tệp JSON: '+e.message,'error');}
+});
+
 function say(id,msg,kind=''){const el=$(id);el.textContent=msg;el.className='status '+kind;}
 function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function preview(){ $('pvHeading').textContent=$('heading').value;$('pvOrg').textContent=$('orgName').value;$('pvSlogan').textContent=$('slogan').value;$('tickerPreview').textContent=$('tickerText').value||tickers.filter(x=>x.is_active).map(x=>x.message).join('　 ★　 ')||'Nội dung chữ chạy sẽ hiển thị tại đây';}
