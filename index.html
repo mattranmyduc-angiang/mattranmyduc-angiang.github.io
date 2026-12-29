@@ -4191,5 +4191,36 @@ grid-template-columns:
       }
     });
   </script>
+
+<script>
+/* Mở trực tiếp giao diện hoạt động của tổ chức khi được gọi từ trang Giới thiệu. */
+(function () {
+  function openOrganizationFromLink() {
+    const params = new URLSearchParams(window.location.search);
+    const slug = params.get('org');
+    if (!slug) return;
+
+    let attempts = 0;
+    const maxAttempts = 40;
+    const timer = window.setInterval(function () {
+      attempts += 1;
+      if (typeof window.openMyDucOrganization === 'function') {
+        window.clearInterval(timer);
+        window.openMyDucOrganization(slug);
+      } else if (attempts >= maxAttempts) {
+        window.clearInterval(timer);
+        console.error('Không tìm thấy chức năng mở trang tổ chức:', slug);
+      }
+    }, 150);
+  }
+
+  if (document.readyState === 'complete') {
+    openOrganizationFromLink();
+  } else {
+    window.addEventListener('load', openOrganizationFromLink, { once: true });
+  }
+})();
+</script>
+
 </body>
 </html>
