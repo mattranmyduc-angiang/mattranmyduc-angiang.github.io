@@ -199,6 +199,25 @@
 .person-extra-details ul{margin:0;padding-left:18px}
 @media(max-width:600px){.person-actions{gap:6px}.person-action{padding:7px 9px;font-size:12px}}
 
+
+/* Thẻ cán bộ: ảnh gọn, nội dung và bốn nút chức năng đồng bộ */
+.person{align-items:flex-start;gap:12px;padding:12px;min-height:0}
+.person .portrait{display:block;width:78px;height:104px;flex:0 0 78px;aspect-ratio:auto;object-fit:cover;object-position:center top;border:1px solid #d5dce3;border-radius:6px;padding:0}
+.person-info{flex:1;min-width:0}
+.person-info h4{line-height:1.35;margin:2px 0 5px}
+.person-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px;align-items:center}
+.person-action{border:1px solid #d8c77a;border-radius:9px;padding:7px 11px;background:#fff4d3;color:#6b4a00;font:600 12px Arial,sans-serif;cursor:pointer;white-space:nowrap}
+.person-action.call{background:#ad001b;border-color:#ad001b;color:#fff}
+.person-action.zalo{background:#0875ef;border-color:#0875ef;color:#fff}
+.person-action.mail{background:#fff0bd}
+.person-action.copy{background:#fff4d3}
+@media(max-width:560px){
+ .person{gap:9px;padding:10px}
+ .person .portrait{width:68px;height:92px;flex-basis:68px}
+ .person-actions{gap:6px}
+ .person-action{padding:7px 9px;font-size:11px}
+}
+
 </style></head><body>
   <div class="topline"><span class="topline-text">Ủy ban Mặt trận Tổ quốc Việt Nam xã Mỹ Đức, tỉnh An Giang - Địa chỉ: ấp Khánh Phát, xã Mỹ Đức, tỉnh An Giang.</span></div>
 
@@ -378,19 +397,14 @@ document.addEventListener('click',e=>{if(!e.target.closest('.nav-dropdown'))docu
     if(p.email)info.append(text('p','✉ '+p.email));
     const actions=document.createElement('div');actions.className='person-actions';
     const phone=(p.phone||'').replace(/[^+\\d]/g,'');
-    const addAction=(label,handler,cls='')=>{const b=document.createElement('button');b.type='button';b.className='person-action '+cls;b.textContent=label;b.addEventListener('click',handler);actions.append(b);return b;};
-    if(phone){addAction('Gọi',()=>location.href='tel:'+phone,'call');addAction('Zalo',()=>window.open('https://zalo.me/'+phone.replace(/\\D/g,''),'_blank','noopener'),'zalo');}
-    if(p.email)addAction('Mail',()=>location.href='mailto:'+p.email,'mail');
-    if(p.phone)addAction('Sao chép số',async()=>{try{await navigator.clipboard.writeText(p.phone);alert('Đã sao chép số điện thoại.');}catch(e){alert('Không thể sao chép tự động. Số điện thoại: '+p.phone);}},'copy');
-    const details=document.createElement('div');details.className='person-extra-details';details.hidden=true;
-    const positions=Array.isArray(p.all_positions)?p.all_positions:[];
-    if(positions.length){const ul=document.createElement('ul');positions.forEach(x=>{const li=document.createElement('li');li.textContent=[x.position,x.organization_name].filter(Boolean).join(' – ');ul.append(li);});details.append(ul);}
-    if(p.bio&&!info.querySelector('.person-bio-full')){const full=document.createElement('p');full.className='person-bio-full';full.textContent=p.bio;details.append(full);}
-    addAction('Xem hồ sơ',()=>{details.hidden=!details.hidden;},'view');
-    if(p.email)addAction('Sao chép email',async()=>{try{await navigator.clipboard.writeText(p.email);alert('Đã sao chép email.');}catch(e){alert('Email: '+p.email);}},'copy-email');
-    addAction('Chia sẻ',async()=>{const payload={title:p.full_name||'Thông tin cán bộ',text:[p.full_name,p.position,p.phone,p.email].filter(Boolean).join('\\n'),url:location.href.split('#')[0]+'#'+(card.closest('section')?.id||'to-chuc-thanh-vien')};try{if(navigator.share)await navigator.share(payload);else{await navigator.clipboard.writeText(payload.text+'\\n'+payload.url);alert('Đã sao chép thông tin để chia sẻ.');}}catch(e){if(e.name!=='AbortError')alert('Thiết bị chưa hỗ trợ chia sẻ.');}},'share');
-    addAction('Quay lại danh sách tổ chức',()=>{const target=document.getElementById('to-chuc-thanh-vien');if(target){target.scrollIntoView({behavior:'smooth',block:'start'});}},'back');
-    info.append(actions,details);card.append(info);return card;
+    const addAction=(label,handler,cls='')=>{const b=document.createElement('button');b.type='button';b.className='person-action '+cls;b.textContent=label;b.addEventListener('click',handler);actions.append(b);};
+    if(phone){
+      addAction('Gọi',()=>{location.href='tel:'+phone;},'call');
+      addAction('Zalo',()=>{window.open('https://zalo.me/'+phone.replace(/\\D/g,''),'_blank','noopener');},'zalo');
+      addAction('Sao chép số',async()=>{try{await navigator.clipboard.writeText(p.phone);alert('Đã sao chép số điện thoại.');}catch(e){alert('Số điện thoại: '+p.phone);}},'copy');
+    }
+    if(p.email)addAction('Mail',()=>{location.href='mailto:'+p.email;},'mail');
+    info.append(actions);card.append(info);return card;
   };
   try{
     const [sectionsRes,profilesRes,positionsRes,chartRes]=await Promise.all([
