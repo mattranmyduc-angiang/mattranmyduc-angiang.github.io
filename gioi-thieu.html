@@ -308,6 +308,48 @@
   }
 }
 
+
+/* Bản rà soát: tiêu đề luôn đứng đầu, nội dung không lặp và dễ đọc */
+.section{overflow:hidden}
+.section-title{font-size:22px;line-height:1.4;margin:0 0 18px}
+.intro-dynamic-content{display:block;width:100%;max-width:100%;min-width:0}
+.intro-dynamic-content p{
+  margin:0 0 15px;
+  color:#303b48;
+  font-size:17px;
+  line-height:1.85;
+  font-weight:400;
+  text-align:justify;
+  overflow-wrap:anywhere;
+  word-break:normal;
+}
+#gioi-thieu-chung .intro-grid{
+  display:grid;
+  grid-template-columns:minmax(0,1.7fr) minmax(240px,.8fr);
+  align-items:start;
+  gap:26px;
+}
+#gioi-thieu-chung .intro-grid>div:first-child{min-width:0}
+#gioi-thieu-chung .note{
+  align-self:start;
+  height:auto!important;
+  min-height:0!important;
+  padding:18px 20px;
+  font-size:15px;
+  line-height:1.8;
+}
+#gioi-thieu-chung .note strong{font-size:17px}
+#chuc-nang-nhiem-vu .intro-dynamic-content p{margin-bottom:16px}
+@media(max-width:850px){
+  #gioi-thieu-chung .intro-grid{grid-template-columns:1fr;gap:18px}
+  .intro-dynamic-content p{font-size:16px;line-height:1.8;text-align:left}
+}
+@media(max-width:560px){
+  .section{padding:20px 16px}
+  .section-title{font-size:20px;margin-bottom:14px}
+  .intro-dynamic-content p{font-size:15.5px;line-height:1.75}
+}
+
 </style></head><body>
   <div class="topline"><span class="topline-text">Ủy ban Mặt trận Tổ quốc Việt Nam xã Mỹ Đức, tỉnh An Giang - Địa chỉ: ấp Khánh Phát, xã Mỹ Đức, tỉnh An Giang.</span></div>
 
@@ -508,7 +550,45 @@ document.addEventListener('click',e=>{if(!e.target.closest('.nav-dropdown'))docu
     if(sectionsRes.error)throw sectionsRes.error;if(profilesRes.error)throw profilesRes.error;if(positionsRes.error)throw positionsRes.error;if(chartRes.error)throw chartRes.error;
     const sections=sectionsRes.data||[],profileMap=new Map((profilesRes.data||[]).map(p=>[String(p.id),p])),people=(positionsRes.data||[]).map(pos=>({...profileMap.get(String(pos.person_id)),...pos,all_positions:(positionsRes.data||[]).filter(x=>String(x.person_id)===String(pos.person_id))})).filter(p=>p.id),chart=chartRes.data||[];
     const sectionIds={'gioi-thieu-chung':'gioi-thieu-chung','chuc-nang-nhiem-vu':'chuc-nang-nhiem-vu'};
-    sections.forEach(s=>{const id=sectionIds[s.slug]||s.slug;const section=$(id);if(!section)return;const title=section.querySelector('.section-title');if(title&&s.title)title.textContent=s.title;const old=section.querySelector('[data-intro-dynamic-content]');const content=document.createElement('div');content.dataset.introDynamicContent='true';const titleText=String(s.title||title?.textContent||'').trim().toLocaleLowerCase('vi');String(s.content||'').split(/\n{2,}/).map(x=>x.trim()).filter(Boolean).forEach((line,index)=>{if(index===0&&line.replace(/^[#\s]+/,'').trim().toLocaleLowerCase('vi')===titleText)return;content.append(text('p',line));});if(old)old.replaceWith(content);else{const target=section.querySelector('.intro-grid > div:first-child')||section;const paragraphs=[...target.querySelectorAll(':scope > p')];if(paragraphs.length){paragraphs.forEach(x=>x.remove());target.prepend(content);}else if(target===section){const first=title?.nextElementSibling;if(first)first.replaceWith(content);else section.append(content);}}});
+    sections.forEach(record=>{
+      const section=document.getElementById(sectionIds[record.slug]||record.slug);
+      if(!section)return;
+      const heading=section.querySelector(':scope > .section-title');
+      const isIntro=record.slug==='gioi-thieu-chung';
+      const content=document.createElement('div');
+      content.className='intro-dynamic-content';
+      content.dataset.introDynamicContent='true';
+      let raw=String(record.content||'').replace(/\r\n?/g,'\n').trim();
+      let blocks=raw.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean);
+      const first=blocks[0]||'';
+      const normalizedFirst=first.replace(/^#{1,6}\s*/,'').replace(/[：:。．.]+$/,'').trim().toLocaleLowerCase('vi');
+      const normalizedTitle=String(record.title||'').replace(/[：:。．.]+$/,'').trim().toLocaleLowerCase('vi');
+      const looksLikeRepeatedHeading=/^(giới thiệu chung|chức năng[, ]+nhiệm vụ)(\b|[\s:：])/i.test(first);
+      if(normalizedTitle && normalizedFirst===normalizedTitle)blocks.shift();
+      else if(looksLikeRepeatedHeading)blocks.shift();
+      blocks.forEach(block=>{
+        const paragraph=document.createElement('p');
+        paragraph.textContent=block.replace(/^#{1,6}\s*/,'');
+        content.append(paragraph);
+      });
+      const previous=section.querySelector(':scope > [data-intro-dynamic-content], .intro-grid [data-intro-dynamic-content]');
+      if(previous)previous.remove();
+      if(isIntro){
+        const column=section.querySelector('.intro-grid > div:first-child');
+        if(column){
+          column.querySelectorAll(':scope > p').forEach(node=>node.remove());
+          column.prepend(content);
+        }else if(heading){
+          heading.insertAdjacentElement('afterend',content);
+        }else{
+          section.prepend(content);
+        }
+      }else{
+        section.querySelectorAll(':scope > p').forEach(node=>node.remove());
+        if(heading)heading.insertAdjacentElement('afterend',content);
+        else section.prepend(content);
+      }
+    });
     const groups=[['party_organization','to-chuc-dang','TỔ CHỨC ĐẢNG'],['standing_committee','ban-thuong-truc','BAN THƯỜNG TRỰC VÀ LÃNH ĐẠO'],['professional_staff','can-bo-chuyen-mon','CÁN BỘ CHUYÊN MÔN']];
     groups.forEach(([type,id])=>{const section=$(id);if(!section)return;const rows=people.filter(p=>p.group_type===type);if(!rows.length)return;const host=section.querySelector('.people');if(!host)return;host.replaceChildren(...rows.map(personCard));});
     const memberRows=people.filter(p=>p.group_type==='member_organization');
