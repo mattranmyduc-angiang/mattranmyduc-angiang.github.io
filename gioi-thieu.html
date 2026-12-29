@@ -521,6 +521,133 @@ main,.main,.page-container,.container{max-width:1200px}
   .site-header .brand{transform:none!important}
 }
 
+
+/* Rà soát thanh điều hướng: căn hàng, cỡ chữ và vùng bấm thống nhất */
+.main-nav{
+  position:relative;
+  z-index:1200;
+  width:100%;
+  background:#a60000;
+  box-shadow:0 2px 6px rgba(0,0,0,.14);
+}
+.main-nav .nav-inner{
+  width:min(1400px,94%)!important;
+  min-height:52px!important;
+  margin:0 auto!important;
+  padding:0!important;
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:stretch!important;
+  justify-content:flex-start!important;
+  gap:0 8px!important;
+  flex-wrap:nowrap!important;
+  box-sizing:border-box;
+}
+.main-nav .nav-inner>a,
+.main-nav .nav-inner>.nav-dropdown>summary{
+  min-height:52px!important;
+  box-sizing:border-box;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  padding:0 13px!important;
+  margin:0!important;
+  color:#fff!important;
+  font-family:"Segoe UI",Tahoma,Arial,sans-serif!important;
+  font-size:13px!important;
+  font-weight:750!important;
+  line-height:1.25!important;
+  letter-spacing:0!important;
+  text-decoration:none!important;
+  white-space:nowrap!important;
+  cursor:pointer;
+}
+.main-nav .nav-inner>a:hover,
+.main-nav .nav-inner>.nav-dropdown:hover>summary,
+.main-nav .nav-inner>.nav-dropdown[open]>summary{
+  background:#850000;
+  opacity:1!important;
+}
+.main-nav .nav-dropdown{
+  position:relative;
+  display:flex!important;
+  align-items:stretch!important;
+  min-height:52px!important;
+  flex:0 0 auto;
+}
+.main-nav .nav-dropdown>summary:after{
+  flex:0 0 6px;
+  margin-left:2px;
+}
+.main-nav .nav-dropdown-menu{
+  top:100%!important;
+  left:0!important;
+  z-index:1300!important;
+  max-width:min(88vw,340px);
+  max-height:min(70vh,560px);
+  overflow-y:auto;
+}
+.main-nav .nav-dropdown-menu a{
+  min-height:36px;
+  box-sizing:border-box;
+  display:flex;
+  align-items:center;
+  padding:9px 15px!important;
+  color:#263445!important;
+  font-size:13px!important;
+  font-weight:600!important;
+  line-height:1.4!important;
+  white-space:normal!important;
+}
+.main-nav .nav-dropdown-menu a:hover{
+  color:#a60000!important;
+  background:#fff1f1!important;
+}
+@media(max-width:900px){
+  .main-nav .nav-inner{
+    width:100%!important;
+    padding:0 8px!important;
+    gap:0 2px!important;
+    overflow-x:auto!important;
+    overflow-y:visible!important;
+    scrollbar-width:thin;
+  }
+  .main-nav .nav-inner>a,
+  .main-nav .nav-inner>.nav-dropdown>summary{
+    padding:0 10px!important;
+    font-size:12px!important;
+  }
+}
+@media(max-width:600px){
+  .main-nav .nav-inner{
+    flex-wrap:wrap!important;
+    overflow:visible!important;
+    justify-content:flex-start!important;
+  }
+  .main-nav .nav-inner>a,
+  .main-nav .nav-inner>.nav-dropdown>summary{
+    min-height:44px!important;
+    padding:0 9px!important;
+    font-size:11px!important;
+  }
+  .main-nav .nav-dropdown{min-height:44px!important}
+  .main-nav .nav-dropdown-menu{
+    position:absolute!important;
+    max-width:calc(100vw - 24px)!important;
+    min-width:230px!important;
+  }
+}
+
+
+/* Điều hướng liên trang: neo đúng mục và không bị thanh menu che */
+html{scroll-behavior:smooth}
+#gioi-thieu-chung,#chuc-nang-nhiem-vu,#so-do-to-chuc,#ban-thuong-truc,#to-chuc-thanh-vien,
+#trang-chu,#tin-moi,#mat-tran,#to-chuc,#su-kien,#lien-he{
+  scroll-margin-top:90px;
+}
+.main-nav .nav-dropdown-menu a{cursor:pointer;pointer-events:auto}
+.main-nav .nav-inner>a{cursor:pointer;pointer-events:auto}
+
 </style></head><body>
   <div class="topline"><span class="topline-text">Ủy ban Mặt trận Tổ quốc Việt Nam xã Mỹ Đức, tỉnh An Giang - Địa chỉ: ấp Khánh Phát, xã Mỹ Đức, tỉnh An Giang.</span></div>
 
@@ -550,7 +677,7 @@ main,.main,.page-container,.container{max-width:1200px}
 
   <nav class="main-nav" aria-label="Điều hướng chính">
     <div class="nav-inner">
-      <a href="./index.html#top">TRANG CHỦ</a>
+      <a href="./index.html#trang-chu">TRANG CHỦ</a>
       <details class="nav-dropdown nav-dropdown-wide">
         <summary>GIỚI THIỆU</summary>
         <div class="nav-dropdown-menu nav-intro-menu">
@@ -564,11 +691,11 @@ main,.main,.page-container,.container{max-width:1200px}
       <details class="nav-dropdown nav-dropdown-wide">
         <summary>HOẠT ĐỘNG MẶT TRẬN</summary>
         <div class="nav-dropdown-menu nav-activity-menu">
-          <a href="./index.html#mat-tran" data-nav-category="tin-noi-bat">Tin nổi bật</a>
-          <a href="./index.html#mat-tran" data-nav-category="an-sinh-xa-hoi">An sinh xã hội</a>
-          <a href="./index.html#mat-tran" data-nav-category="giam-sat-phan-bien-xa-hoi">Giám sát - Phản biện xã hội</a>
-          <a href="./index.html#mat-tran" data-nav-category="dan-toc-ton-giao">Dân tộc - Tôn giáo</a>
-          <a href="./index.html#mat-tran" data-nav-category="hoat-dong-khac">Hoạt động khác</a>
+          <a href="./index.html#mat-tran">Tin nổi bật</a>
+          <a href="./index.html#mat-tran">An sinh xã hội</a>
+          <a href="./index.html#mat-tran">Giám sát - Phản biện xã hội</a>
+          <a href="./index.html#mat-tran">Dân tộc - Tôn giáo</a>
+          <a href="./index.html#mat-tran">Hoạt động khác</a>
         </div>
       </details>
       <details class="nav-dropdown nav-dropdown-wide">
@@ -576,22 +703,22 @@ main,.main,.page-container,.container{max-width:1200px}
         <div class="nav-dropdown-menu nav-org-menu">
           <div class="nav-org-group">
             <span class="nav-dropdown-heading">CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI (04 HỘI)</span>
-            <a href="./index.html#to-chuc-hoi-nong-dan" data-nav-org="hoi-nong-dan">Hội Nông dân</a>
-            <a href="./index.html#to-chuc-hoi-phu-nu" data-nav-org="hoi-phu-nu">Hội Liên hiệp Phụ nữ</a>
-            <a href="./index.html#to-chuc-doan-thanh-nien" data-nav-org="doan-thanh-nien">Đoàn Thanh niên</a>
-            <a href="./index.html#to-chuc-hoi-cuu-chien-binh" data-nav-org="hoi-cuu-chien-binh">Hội Cựu chiến binh</a>
+            <a href="./index.html#to-chuc">Hội Nông dân</a>
+            <a href="./index.html#to-chuc">Hội Liên hiệp Phụ nữ</a>
+            <a href="./index.html#to-chuc">Đoàn Thanh niên</a>
+            <a href="./index.html#to-chuc">Hội Cựu chiến binh</a>
           </div>
           <div class="nav-org-group">
             <span class="nav-dropdown-heading">CÁC HỘI QUẦN CHÚNG (05 HỘI)</span>
-            <a href="./index.html#to-chuc-hoi-chu-thap-do" data-nav-org="hoi-chu-thap-do">Hội Chữ thập đỏ</a>
-            <a href="./index.html#to-chuc-hoi-nguoi-cao-tuoi" data-nav-org="hoi-nguoi-cao-tuoi">Hội Người cao tuổi</a>
-            <a href="./index.html#to-chuc-hoi-khuyen-hoc" data-nav-org="hoi-khuyen-hoc">Hội Khuyến học</a>
-            <a href="./index.html#to-chuc-hoi-cuu-cong-an" data-nav-org="hoi-cuu-cong-an">Hội Cựu Công an</a>
-            <a href="./index.html#to-chuc-hoi-dong-y" data-nav-org="hoi-dong-y">Hội Đông y</a>
+            <a href="./index.html#to-chuc">Hội Chữ thập đỏ</a>
+            <a href="./index.html#to-chuc">Hội Người cao tuổi</a>
+            <a href="./index.html#to-chuc">Hội Khuyến học</a>
+            <a href="./index.html#to-chuc">Hội Cựu Công an</a>
+            <a href="./index.html#to-chuc">Hội Đông y</a>
           </div>
         </div>
       </details>
-      <a href="./van-ban.html">VĂN BẢN</a>
+      <a href="./index.html#tin-moi">VĂN BẢN</a>
       <a href="./index.html#su-kien">SỰ KIỆN</a>
       <a href="./index.html#lien-he">LIÊN HỆ</a>
     </div>
@@ -624,7 +751,7 @@ main,.main,.page-container,.container{max-width:1200px}
             <a href="./index.html#top">Trang chủ</a>
             <a href="./index.html#mat-tran">Hoạt động Mặt trận</a>
             <a href="./index.html#to-chuc">Các tổ chức</a>
-            <a href="./van-ban.html">Văn bản - Tài liệu</a>
+            <a href="./index.html#tin-moi">Văn bản - Tài liệu</a>
             <a href="./index.html#su-kien">Lịch hoạt động - Sự kiện</a>
             <a href="./index.html#thu-vien">Hình ảnh và video hoạt động</a>
           </div>
@@ -678,7 +805,8 @@ main,.main,.page-container,.container{max-width:1200px}
  const ticker=byId('newsTicker');if(ticker){ticker.replaceChildren();const list=messages||[];if(!list.length){const s=document.createElement('span');s.textContent='ĐẠI ĐOÀN KẾT TOÀN DÂN TỘC – CHUNG SỨC XÂY DỰNG XÃ MỸ ĐỨC NGÀY CÀNG PHÁT TRIỂN';ticker.append(s,s.cloneNode(true));}else{list.forEach(x=>{const s=document.createElement('span');s.textContent=x.message;ticker.append(s);});if(list.length===1)ticker.append(ticker.firstElementChild.cloneNode(true));}ticker.style.animationDuration=Math.max(18,Math.min(90,ticker.scrollWidth/55))+'s';}
  }catch(e){console.warn('Không tải được cấu hình giao diện:',e);}
 })();
-document.querySelectorAll('.nav-dropdown').forEach(menu=>{if(matchMedia('(hover: hover) and (pointer: fine)').matches){menu.addEventListener('pointerenter',()=>menu.setAttribute('open',''));menu.addEventListener('pointerleave',()=>menu.removeAttribute('open'));menu.querySelector(':scope > summary')?.addEventListener('click',e=>e.preventDefault());}});
+/* Dùng hành vi native của details/summary: click mở/đóng được trên desktop và mobile.
+   CSS hover vẫn hỗ trợ rê chuột; không chặn click mặc định của summary. */
 document.querySelectorAll('.nav-dropdown-menu a').forEach(a=>a.addEventListener('click',()=>document.querySelectorAll('.nav-dropdown[open]').forEach(m=>m.removeAttribute('open'))));
 document.addEventListener('click',e=>{if(!e.target.closest('.nav-dropdown'))document.querySelectorAll('.nav-dropdown[open]').forEach(m=>m.removeAttribute('open'));});
 </script>
