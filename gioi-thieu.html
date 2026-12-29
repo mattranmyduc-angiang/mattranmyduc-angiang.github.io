@@ -462,6 +462,67 @@ main,.main,.page-container,.container{max-width:1200px}
   .intro-dynamic-content h3.intro-item-heading{font-size:16px!important;margin:17px 0 7px!important}
 }
 
+
+/* Bố cục trang Giới thiệu theo khổ A4, căn giữa và có lề in ấn cân đối */
+:root{--container:210mm}
+main.wrap{
+  width:min(210mm,calc(100% - 32px))!important;
+  max-width:210mm!important;
+  margin:20px auto 36px!important;
+}
+main.wrap>.crumb{margin:0 0 10px!important;padding:0 2px}
+main.wrap>.hero{
+  width:100%;
+  padding:22px 24px!important;
+  margin:0 0 12px!important;
+}
+main.wrap>.section{
+  width:100%!important;
+  max-width:100%!important;
+  margin:12px 0 0!important;
+  padding:18px 20px!important;
+  border-radius:7px;
+}
+main.wrap .section-title{
+  margin:0 0 13px!important;
+  font-size:19px!important;
+}
+main.wrap .intro-grid{
+  grid-template-columns:minmax(0,1.65fr) minmax(180px,.75fr)!important;
+  gap:16px!important;
+}
+main.wrap .intro-dynamic-content p{
+  font-size:14px!important;
+  line-height:1.7!important;
+  margin:0 0 10px!important;
+  text-align:justify!important;
+}
+main.wrap .intro-dynamic-content h3.intro-item-heading{
+  font-size:15px!important;
+  line-height:1.5!important;
+  margin:14px 0 6px!important;
+  font-weight:800!important;
+  color:#8f0015!important;
+}
+main.wrap .note{
+  padding:12px 13px!important;
+  font-size:12px!important;
+  line-height:1.65!important;
+}
+@media(max-width:720px){
+  main.wrap{width:calc(100% - 22px)!important;margin:12px auto 24px!important}
+  main.wrap>.hero{padding:18px 16px!important}
+  main.wrap>.section{padding:16px 14px!important}
+  main.wrap .intro-grid{grid-template-columns:1fr!important;gap:12px!important}
+  main.wrap .intro-dynamic-content p{font-size:14px!important;line-height:1.7!important;text-align:left!important}
+}
+@media print{
+  @page{size:A4 portrait;margin:15mm}
+  body{background:#fff!important}
+  main.wrap{width:180mm!important;max-width:180mm!important;margin:0 auto!important}
+  main.wrap>.hero,main.wrap>.section{break-inside:avoid;box-shadow:none!important}
+}
+
 </style></head><body>
   <div class="topline"><span class="topline-text">Ủy ban Mặt trận Tổ quốc Việt Nam xã Mỹ Đức, tỉnh An Giang - Địa chỉ: ấp Khánh Phát, xã Mỹ Đức, tỉnh An Giang.</span></div>
 
