@@ -4267,5 +4267,43 @@ grid-template-columns:
       }
     });
   </script>
+
+<script>
+/* Mở đúng giao diện tổ chức khi điều hướng từ trang Giới thiệu qua ?org=slug */
+(function openOrganizationFromIntroLink() {
+  const allowedOrganizations = new Set([
+    'hoi-nong-dan',
+    'hoi-phu-nu',
+    'doan-thanh-nien',
+    'hoi-cuu-chien-binh',
+    'hoi-chu-thap-do',
+    'hoi-nguoi-cao-tuoi',
+    'hoi-khuyen-hoc',
+    'hoi-cuu-cong-an',
+    'hoi-dong-y'
+  ]);
+
+  const requestedSlug = new URLSearchParams(window.location.search).get('org');
+  if (!requestedSlug || !allowedOrganizations.has(requestedSlug)) return;
+
+  let attempts = 0;
+  const maxAttempts = 120;
+  const retryInterval = window.setInterval(() => {
+    attempts += 1;
+    if (typeof window.openMyDucOrganization === 'function') {
+      window.clearInterval(retryInterval);
+      try {
+        window.openMyDucOrganization(requestedSlug);
+      } catch (error) {
+        console.error('Không mở được giao diện tổ chức:', requestedSlug, error);
+      }
+    } else if (attempts >= maxAttempts) {
+      window.clearInterval(retryInterval);
+      console.error('Chức năng mở giao diện tổ chức chưa sẵn sàng:', requestedSlug);
+    }
+  }, 100);
+})();
+</script>
+
 </body>
 </html>
