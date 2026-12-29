@@ -2280,6 +2280,18 @@
       const set=(name,value)=>{if(value!==undefined&&value!==null&&value!=='')root.style.setProperty(name,String(value));};
       set('--red',global.primary);set('--red-dark',global.primary);set('--page',global.background);set('--ink',global.text);
       set('--site-font',global.font);set('--site-base-size',(Number(global.baseSize)||15)+'px');set('--site-heading-size',(Number(global.headingSize)||28)+'px');set('--site-section-size',(Number(global.sectionSize)||20)+'px');set('--container',(Number(global.width)||1400)+'px');set('--site-line-height',Number(global.lineHeight)||1.6);
+      const topline=config?.topline||{};
+      const topLineElement=document.querySelector('.topline');
+      const topLineText=document.querySelector('.topline-text');
+      if(topLineText&&typeof topline.text==='string'&&topline.text.trim())topLineText.textContent=topline.text.trim();
+      if(topLineElement){
+        if(/^#[0-9a-f]{6}$/i.test(topline.background||''))topLineElement.style.setProperty('background-color',topline.background,'important');
+        if(Number.isFinite(Number(topline.fontSize))&&Number(topline.fontSize)>=9&&Number(topline.fontSize)<=20)topLineElement.style.setProperty('font-size',Number(topline.fontSize)+'px','important');
+      }
+      if(topLineText){
+        if(/^#[0-9a-f]{6}$/i.test(topline.color||''))topLineText.style.setProperty('color',topline.color,'important');
+        if(Number.isFinite(Number(topline.speed))&&Number(topline.speed)>=15&&Number(topline.speed)<=120)topLineText.style.setProperty('animation-duration',Number(topline.speed)+'s','important');
+      }
       let themeStyle=document.getElementById('myduc-admin-theme-rules');
       if(!themeStyle){themeStyle=document.createElement('style');themeStyle.id='myduc-admin-theme-rules';document.head.appendChild(themeStyle);}
       themeStyle.textContent=`body, body *:not(svg):not(path){font-family:var(--site-font,inherit)!important} body{font-size:var(--site-base-size,15px)!important;line-height:var(--site-line-height,1.6)!important} .brand h1{font-size:var(--site-heading-size,28px)!important} .section-title,.section-heading,h2{font-size:var(--site-section-size,20px)!important}`;
@@ -2298,7 +2310,7 @@
       let selected=null;
       const makeSelector=el=>{if(el.id)return '#'+CSS.escape(el.id);const parts=[];while(el&&el.nodeType===1&&el!==document.body){if(el.id){parts.unshift('#'+CSS.escape(el.id));break;}const siblings=[...el.parentElement.children].filter(x=>x.tagName===el.tagName);parts.unshift(el.tagName.toLowerCase()+':nth-of-type('+(siblings.indexOf(el)+1)+')');el=el.parentElement;}return parts.join(' > ');};
       document.addEventListener('click',event=>{const el=event.target.closest('h1,h2,h3,h4,p,span,a,button,label,li,strong,small,div,section,article,header,footer');if(!el||el===document.body)return;event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();if(selected)selected.style.outline='';selected=el;selected.style.outline='2px dashed #e11d48';const selector=makeSelector(el);const cs=getComputedStyle(el);window.parent.postMessage({type:'MYDUC_ELEMENT_SELECTED',selector,text:el.children.length===0?el.textContent.trim():'',fontSize:parseInt(cs.fontSize,10),color:rgbToHex(cs.color),background:cs.backgroundColor==='rgba(0, 0, 0, 0)'?'':rgbToHex(cs.backgroundColor),fontWeight:cs.fontWeight,textAlign:cs.textAlign,lineHeight:cs.lineHeight==='normal'?'':(parseFloat(cs.lineHeight)/Math.max(1,parseFloat(cs.fontSize))).toFixed(2),borderRadius:parseInt(cs.borderRadius,10)||'',padding:parseInt(cs.padding,10)||''},location.origin);},true);
-      window.addEventListener('message',event=>{if(event.origin!==location.origin||event.data?.type!=='MYDUC_THEME_PREVIEW')return;const c=event.data.theme||{};applyMyDucTheme({global:c,elementStyles:event.data.elementStyles||{},elementTexts:event.data.elementTexts||{}});});
+      window.addEventListener('message',event=>{if(event.origin!==location.origin||event.data?.type!=='MYDUC_THEME_PREVIEW')return;const c=event.data.theme||{};applyMyDucTheme({global:c,topline:event.data.topline||{},elementStyles:event.data.elementStyles||{},elementTexts:event.data.elementTexts||{}});});
       function rgbToHex(rgb){const m=rgb.match(/\d+/g);return m?'#'+m.slice(0,3).map(x=>Number(x).toString(16).padStart(2,'0')).join(''):'#263445';}
     })();
     // Nạp cấu hình giao diện công khai do Admin quản lý trong Supabase.
