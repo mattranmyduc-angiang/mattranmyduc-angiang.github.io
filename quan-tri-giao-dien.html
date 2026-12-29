@@ -45,6 +45,16 @@ input[type=color]{height:42px;padding:3px}.range-line{display:grid;grid-template
 .footer-social-row{display:grid;grid-template-columns:130px minmax(130px,1fr) minmax(180px,1.4fr) auto;gap:8px;align-items:center;padding:10px;border:1px solid #dbe2ea;border-radius:9px;background:#fff}
 .footer-social-row select,.footer-social-row input{min-width:0;width:100%}
 @media(max-width:700px){.footer-social-row{grid-template-columns:1fr}.footer-social-row .footer-link-options,.footer-social-row .footer-link-actions{grid-column:1}}
+
+.version-list{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.version-item{border:1px solid #dbe2ea;border-radius:10px;padding:12px;background:#fff;display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
+.version-item-main{min-width:0;flex:1}
+.version-item-title{font-weight:700;color:#263445;margin-bottom:4px}
+.version-item-meta{font-size:12px;color:#64748b;line-height:1.5}
+.version-item-note{font-size:13px;margin-top:6px;overflow-wrap:anywhere}
+.version-item-actions{display:flex;gap:6px;flex-wrap:wrap}
+.version-item-actions button{white-space:nowrap}
+@media(max-width:700px){.version-item{flex-direction:column}.version-item-actions{width:100%}}
 </style>
 </head>
 <body>
@@ -200,7 +210,23 @@ input[type=color]{height:42px;padding:3px}.range-line{display:grid;grid-template
   <div class="actions"><button class="primary" id="saveFooter">Lưu cấu hình Footer</button><button class="secondary" id="resetFooter">Khôi phục Footer mặc định</button></div>
   <div class="status" id="footerStatus" role="status"></div>
  </section>
-  <div class="note">Cấu hình nâng cao được lưu trong cột theme_config của bảng site_settings. Cần chạy tệp SQL nâng cấp đi kèm và thay cả trang quản trị lẫn trang chủ bằng hai tệp đã cập nhật.</div>
+
+ <section class="panel" id="themeVersionsPanel">
+  <h2>6. Lịch sử phiên bản giao diện</h2>
+  <p class="muted">Lưu lại cấu hình banner, kiểu chữ, màu sắc, thanh chữ chạy đầu trang và Footer. Có thể đặt tên, ghi chú, xem lịch sử và khôi phục phiên bản trước.</p>
+  <div class="grid">
+   <div class="field"><label for="versionName">Tên phiên bản</label><input id="versionName" maxlength="100" placeholder="Ví dụ: Giao diện chính thức tháng 12/2026"></div>
+   <div class="field"><label for="versionNote">Ghi chú thay đổi</label><input id="versionNote" maxlength="500" placeholder="Mô tả ngắn nội dung đã chỉnh sửa"></div>
+  </div>
+  <div class="actions">
+   <button class="primary" id="saveThemeVersion">Lưu phiên bản hiện tại</button>
+   <button class="secondary" id="refreshThemeVersions">Tải lại lịch sử</button>
+  </div>
+  <div class="status" id="versionStatus" role="status"></div>
+  <div id="themeVersionsList" class="version-list"><p class="muted">Đang tải lịch sử phiên bản...</p></div>
+  <p class="muted">Lưu ý: chức năng này lưu cấu hình trong bảng site_settings. Ảnh trình chiếu và nội dung từng thông báo chạy vẫn được quản lý riêng trong các mục tương ứng.</p>
+ </section>
+  <div class="note">Cấu hình giao diện lưu trong site_settings; lịch sử phiên bản lưu riêng trong site_theme_versions. Cần chạy tệp SQL nâng cấp đi kèm trước khi sử dụng lịch sử phiên bản.</div>
   <div class="note">Lưu ý: trang quản trị này chỉ thao tác với cấu hình giao diện. Việc thay đổi giao diện công khai cần trang chủ được kết nối đọc ba bảng site_settings, site_banner_slides và site_ticker_messages.</div>
  </div>
  <p><a class="btn secondary" href="./quan-tri.html">← Quay lại trang quản trị chính</a>　<a class="btn secondary" href="./index.html" target="_blank" rel="noopener">Xem website công khai</a></p>
@@ -360,12 +386,89 @@ $('saveFooter').addEventListener('click',async()=>{
   const f=currentFooter();validateFooter(f);const {data:{user}}=await db.auth.getUser();
   themeConfig.footer=f;
   const {error}=await db.from('site_settings').update({theme_config:themeConfig,updated_by:user.id,updated_at:new Date().toISOString()}).eq('id',1);
-  if(error)throw error;say('footerStatus','Đã lưu cấu hình Footer. Tải lại website công khai để kiểm tra.','success');
+  if(error)throw error;say('footerStatus','Đã lưu cấu hình Footer. Tải lại website công khai để kiểm tra.','success');try{await createThemeVersion('Cập nhật Footer','Lưu nội dung, liên kết và kiểu trình bày Footer.');}catch(historyError){say('footerStatus','Footer đã lưu nhưng chưa tạo được lịch sử phiên bản: '+historyError.message,'error');}
  }catch(e){say('footerStatus','Không lưu được: '+e.message,'error');}finally{b.disabled=false;}
 });
 $('resetFooter').addEventListener('click',()=>{if(!confirm('Khôi phục nội dung Footer mặc định?'))return;setFooterControls(footerDefaults);themeConfig.footer={...footerDefaults};previewTheme();say('footerStatus','Đã khôi phục bản mặc định trong bản xem trước. Nhấn Lưu cấu hình Footer để lưu.','success');});
-$('saveTheme').addEventListener('click',async()=>{const b=$('saveTheme');b.disabled=true;say('themeStatus','Đang lưu cấu hình giao diện...');try{const {data:{user}}=await db.auth.getUser();themeConfig.global=currentTheme();themeConfig.topline=currentTopline();themeConfig.footer=currentFooter();validateFooter(themeConfig.footer);if(!themeConfig.topline.text)throw new Error('Vui lòng nhập nội dung thanh chữ chạy đầu trang.');if(themeConfig.topline.fontSize<9||themeConfig.topline.fontSize>20||themeConfig.topline.speed<15||themeConfig.topline.speed>120)throw new Error('Cỡ chữ hoặc tốc độ chạy nằm ngoài giới hạn cho phép.');const {error}=await db.from('site_settings').update({theme_config:themeConfig,updated_by:user.id,updated_at:new Date().toISOString()}).eq('id',1);if(error)throw error;say('themeStatus','Đã lưu giao diện. Tải lại website công khai để xem đầy đủ thay đổi.','success');}catch(e){say('themeStatus','Không lưu được. Hãy chạy SQL nâng cấp trước. Chi tiết: '+e.message,'error');}finally{b.disabled=false;}});
+$('saveTheme').addEventListener('click',async()=>{const b=$('saveTheme');b.disabled=true;say('themeStatus','Đang lưu cấu hình giao diện...');try{const {data:{user}}=await db.auth.getUser();themeConfig.global=currentTheme();themeConfig.topline=currentTopline();themeConfig.footer=currentFooter();validateFooter(themeConfig.footer);if(!themeConfig.topline.text)throw new Error('Vui lòng nhập nội dung thanh chữ chạy đầu trang.');if(themeConfig.topline.fontSize<9||themeConfig.topline.fontSize>20||themeConfig.topline.speed<15||themeConfig.topline.speed>120)throw new Error('Cỡ chữ hoặc tốc độ chạy nằm ngoài giới hạn cho phép.');const {error}=await db.from('site_settings').update({theme_config:themeConfig,updated_by:user.id,updated_at:new Date().toISOString()}).eq('id',1);if(error)throw error;say('themeStatus','Đã lưu giao diện. Tải lại website công khai để xem đầy đủ thay đổi.','success');try{await createThemeVersion('Cập nhật giao diện','Lưu kiểu chữ, màu sắc, bố cục, thanh chữ chạy và cấu hình Footer.');}catch(historyError){say('themeStatus','Giao diện đã lưu nhưng chưa tạo được lịch sử phiên bản: '+historyError.message,'error');}}catch(e){say('themeStatus','Không lưu được. Hãy chạy SQL nâng cấp trước. Chi tiết: '+e.message,'error');}finally{b.disabled=false;}});
 $('resetTheme').addEventListener('click',()=>{if(!confirm('Khôi phục các thiết lập kiểu chữ và màu sắc mặc định?'))return;themeConfig={global:{...themeDefaults},footer:currentFooter(),topline:{text:'Ủy ban Mặt trận Tổ quốc Việt Nam xã Mỹ Đức, tỉnh An Giang - Địa chỉ: ấp Khánh Phát, xã Mỹ Đức, tỉnh An Giang.',fontSize:11,speed:48,color:'#ffffff',background:'#a60000'},elementStyles:{},elementTexts:{}};setThemeControls(themeDefaults);setToplineControls(themeConfig.topline);$('selectedSelector').value='';$('selectedText').value='';previewTheme();say('themeStatus','Đã khôi phục mặc định trong bản xem trước. Nhấn Lưu giao diện để lưu.');});
+
+const VERSION_SNAPSHOT_FIELDS=[
+ 'banner_heading','organization_name','banner_slogan','banner_caption',
+ 'banner_height_desktop','banner_height_mobile','slide_interval_seconds','theme_config'
+];
+function setVersionStatus(message,kind=''){say('versionStatus',message,kind);}
+async function fetchCurrentSettingsSnapshot(){
+ const {data,error}=await db.from('site_settings').select(VERSION_SNAPSHOT_FIELDS.join(',')).eq('id',1).single();
+ if(error)throw error;
+ return data;
+}
+async function createThemeVersion(name,note=''){
+ const {data:{user},error:userError}=await db.auth.getUser();
+ if(userError)throw userError;
+ if(!user)throw new Error('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+ const snapshot=await fetchCurrentSettingsSnapshot();
+ const {error}=await db.from('site_theme_versions').insert({
+  version_name:(name||'').trim()||('Phiên bản '+new Date().toLocaleString('vi-VN')),
+  note:(note||'').trim(),
+  settings_snapshot:snapshot,
+  created_by:user.id
+ });
+ if(error)throw error;
+}
+async function loadThemeVersions(){
+ const host=$('themeVersionsList');if(!host)return;
+ host.innerHTML='<p class="muted">Đang tải lịch sử phiên bản...</p>';
+ const {data,error}=await db.from('site_theme_versions').select('id,version_name,note,created_at,created_by').order('created_at',{ascending:false}).limit(50);
+ if(error){host.textContent='Không tải được lịch sử: '+error.message;return;}
+ if(!data?.length){host.innerHTML='<p class="muted">Chưa có phiên bản nào. Hãy lưu phiên bản đầu tiên sau khi kiểm tra giao diện hiện tại.</p>';return;}
+ host.replaceChildren();
+ data.forEach(item=>{
+  const card=document.createElement('div');card.className='version-item';
+  const main=document.createElement('div');main.className='version-item-main';
+  const title=document.createElement('div');title.className='version-item-title';title.textContent=item.version_name||'Phiên bản không tên';
+  const meta=document.createElement('div');meta.className='version-item-meta';
+  const date=new Date(item.created_at);meta.textContent=(Number.isNaN(date.getTime())?'':date.toLocaleString('vi-VN'))+(item.created_by?' · Người lưu: '+item.created_by:'');
+  const note=document.createElement('div');note.className='version-item-note';note.textContent=item.note||'Không có ghi chú.';
+  main.append(title,meta,note);
+  const actions=document.createElement('div');actions.className='version-item-actions';
+  const restore=document.createElement('button');restore.type='button';restore.className='primary';restore.textContent='Khôi phục phiên bản';
+  restore.addEventListener('click',()=>restoreThemeVersion(item.id,item.version_name));
+  actions.appendChild(restore);card.append(main,actions);host.appendChild(card);
+ });
+}
+async function restoreThemeVersion(id,name){
+ if(!confirm('Khôi phục cấu hình giao diện về "'+name+'"? Cấu hình hiện tại sẽ bị thay thế.'))return;
+ setVersionStatus('Đang khôi phục phiên bản...');
+ try{
+  const {data,error}=await db.from('site_theme_versions').select('settings_snapshot').eq('id',id).single();
+  if(error)throw error;
+  const snapshot=data?.settings_snapshot;
+  if(!snapshot||typeof snapshot!=='object')throw new Error('Dữ liệu phiên bản không hợp lệ.');
+  const {data:{user},error:userError}=await db.auth.getUser();if(userError)throw userError;if(!user)throw new Error('Phiên đăng nhập đã hết hạn.');
+  // Preserve current state as a recovery point before applying the selected version.
+  await createThemeVersion('Tự động sao lưu trước khi khôi phục', 'Sao lưu tự động trước khi khôi phục phiên bản: '+name);
+  const payload={};VERSION_SNAPSHOT_FIELDS.forEach(k=>{if(Object.prototype.hasOwnProperty.call(snapshot,k))payload[k]=snapshot[k];});
+  if(!payload.theme_config)throw new Error('Phiên bản không có cấu hình giao diện.');
+  payload.updated_by=user.id;payload.updated_at=new Date().toISOString();
+  const {error:updateError}=await db.from('site_settings').update(payload).eq('id',1);
+  if(updateError)throw updateError;
+  setVersionStatus('Đã khôi phục cấu hình. Đang tải lại dữ liệu quản trị...');
+  await loadSettings();await loadThemeVersions();
+  setVersionStatus('Khôi phục thành công. Hãy kiểm tra website công khai.','success');
+ }catch(e){setVersionStatus('Không khôi phục được: '+e.message,'error');}
+}
+$('saveThemeVersion').addEventListener('click',async()=>{
+ const b=$('saveThemeVersion');b.disabled=true;setVersionStatus('Đang lưu phiên bản...');
+ try{
+  const name=$('versionName').value.trim(),note=$('versionNote').value.trim();
+  await createThemeVersion(name,note);
+  $('versionName').value='';$('versionNote').value='';
+  await loadThemeVersions();setVersionStatus('Đã lưu phiên bản hiện tại.','success');
+ }catch(e){setVersionStatus('Không lưu được phiên bản: '+e.message,'error');}
+ finally{b.disabled=false;}
+});
+$('refreshThemeVersions').addEventListener('click',loadThemeVersions);
 function say(id,msg,kind=''){const el=$(id);el.textContent=msg;el.className='status '+kind;}
 function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function preview(){ $('pvHeading').textContent=$('heading').value;$('pvOrg').textContent=$('orgName').value;$('pvSlogan').textContent=$('slogan').value;$('tickerPreview').textContent=$('tickerText').value||tickers.filter(x=>x.is_active).map(x=>x.message).join('　 ★　 ')||'Nội dung chữ chạy sẽ hiển thị tại đây';}
@@ -386,6 +489,7 @@ async function init(){
   $('profileInfo').textContent='Bạn có quyền quản lý giao diện chung của website Mặt trận xã Mỹ Đức.';
   $('workspace').hidden=false;
   await Promise.all([loadSettings(),loadSlides(),loadTickers()]);
+  loadThemeVersions();
   setThemeControls(themeConfig.global||{});
   $('sitePreview').addEventListener('load',previewTheme);
  }catch(e){console.error(e);$('pageTitle').textContent='Không thể tải trang quản trị';$('profileInfo').textContent=e.message||'Vui lòng kiểm tra kết nối Supabase.';}
@@ -403,7 +507,7 @@ $('saveSettings').addEventListener('click',async()=>{
   if(!payload.banner_heading||!payload.organization_name)throw new Error('Vui lòng nhập dòng tiêu đề và tên cơ quan.');
   if(payload.banner_height_desktop<140||payload.banner_height_desktop>500||payload.banner_height_mobile<120||payload.banner_height_mobile>350||payload.slide_interval_seconds<2||payload.slide_interval_seconds>30)throw new Error('Chiều cao hoặc thời gian chuyển ảnh nằm ngoài giới hạn cho phép.');
   const {error}=await db.from('site_settings').upsert(payload,{onConflict:'id'});if(error)throw error;
-  say('settingsStatus','Đã lưu cấu hình thành công.','success');
+  say('settingsStatus','Đã lưu cấu hình thành công.','success');try{await createThemeVersion('Cập nhật banner','Lưu cấu hình banner và tiêu đề.');}catch(historyError){say('settingsStatus','Cấu hình đã lưu nhưng chưa tạo được lịch sử phiên bản: '+historyError.message,'error');}
  }catch(e){say('settingsStatus',e.message,'error');}finally{btn.disabled=false;}
 });
 async function loadSlides(){
