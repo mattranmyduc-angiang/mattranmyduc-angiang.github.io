@@ -350,6 +350,118 @@
   .intro-dynamic-content p{font-size:15.5px;line-height:1.75}
 }
 
+
+/* Làm nổi bật các đề mục được đánh số trong nội dung giới thiệu */
+.intro-dynamic-content p.intro-item-heading{
+  margin-top:18px;
+  margin-bottom:9px;
+  color:#8f0015;
+  font-size:17px;
+  font-weight:700;
+  line-height:1.65;
+  text-align:left;
+}
+@media(max-width:850px){
+  .intro-dynamic-content p.intro-item-heading{font-size:16px}
+}
+@media(max-width:560px){
+  .intro-dynamic-content p.intro-item-heading{font-size:15.5px}
+}
+
+
+/* Ép kiểu chữ đậm cho mọi đề mục đánh số trong nội dung động */
+#chuc-nang-nhiem-vu .intro-dynamic-content p.intro-item-heading,
+#gioi-thieu-chung .intro-dynamic-content p.intro-item-heading{
+  display:block!important;
+  font-weight:800!important;
+  color:#8f0015!important;
+  font-size:17px!important;
+  line-height:1.65!important;
+  text-align:left!important;
+  margin:18px 0 9px!important;
+}
+#chuc-nang-nhiem-vu .intro-dynamic-content p.intro-item-heading::first-line{
+  font-weight:800!important;
+}
+
+
+#chuc-nang-nhiem-vu .intro-dynamic-content p.intro-item-heading,
+#gioi-thieu-chung .intro-dynamic-content p.intro-item-heading{
+  font-weight:800!important;
+  color:#8f0015!important;
+  font-size:17px!important;
+  line-height:1.65!important;
+  text-align:left!important;
+  margin:18px 0 9px!important;
+}
+#chuc-nang-nhiem-vu .intro-dynamic-content p.intro-item-heading strong,
+#gioi-thieu-chung .intro-dynamic-content p.intro-item-heading strong{
+  font-weight:800!important;
+  color:#8f0015!important;
+}
+
+
+/* Chuẩn hóa căn lề và nhịp đọc cho trang Giới thiệu */
+main,.main,.page-container,.container{max-width:1200px}
+.section{
+  width:100%;
+  max-width:100%;
+  margin:18px auto 0;
+  padding:26px 30px;
+  overflow:hidden;
+}
+.section-title{
+  margin:0 0 18px!important;
+  text-align:left;
+  font-size:21px;
+  line-height:1.4;
+}
+#gioi-thieu-chung .intro-grid{
+  grid-template-columns:minmax(0,1.65fr) minmax(220px,.75fr);
+  gap:24px;
+  align-items:start;
+}
+#gioi-thieu-chung .intro-grid>div:first-child,
+#chuc-nang-nhiem-vu .intro-dynamic-content{min-width:0;width:100%}
+.intro-dynamic-content{width:100%;max-width:100%;margin:0}
+.intro-dynamic-content p{
+  max-width:100%;
+  text-align:left!important;
+  font-size:16px!important;
+  line-height:1.85!important;
+  margin:0 0 15px!important;
+  overflow-wrap:anywhere;
+}
+.intro-dynamic-content h3.intro-item-heading{
+  display:block!important;
+  width:100%;
+  margin:20px 0 8px!important;
+  padding:0!important;
+  color:#8f0015!important;
+  font-size:17px!important;
+  font-weight:800!important;
+  line-height:1.55!important;
+  text-align:left!important;
+}
+#gioi-thieu-chung .note{
+  height:auto!important;
+  min-height:0!important;
+  align-self:start;
+  padding:17px 18px;
+  line-height:1.75;
+}
+@media(max-width:850px){
+  .section{padding:22px 22px}
+  #gioi-thieu-chung .intro-grid{grid-template-columns:1fr;gap:16px}
+  .intro-dynamic-content p{font-size:15.5px!important;line-height:1.8!important}
+}
+@media(max-width:560px){
+  .section{padding:18px 15px;margin-top:12px}
+  .section-title{font-size:19px;margin-bottom:14px!important}
+  .intro-dynamic-content p{font-size:15px!important;line-height:1.75!important}
+  .intro-dynamic-content h3.intro-item-heading{font-size:16px!important;margin:17px 0 7px!important}
+}
+
 </style></head><body>
   <div class="topline"><span class="topline-text">Ủy ban Mặt trận Tổ quốc Việt Nam xã Mỹ Đức, tỉnh An Giang - Địa chỉ: ấp Khánh Phát, xã Mỹ Đức, tỉnh An Giang.</span></div>
 
@@ -558,18 +670,31 @@ document.addEventListener('click',e=>{if(!e.target.closest('.nav-dropdown'))docu
       const content=document.createElement('div');
       content.className='intro-dynamic-content';
       content.dataset.introDynamicContent='true';
-      let raw=String(record.content||'').replace(/\r\n?/g,'\n').trim();
-      let blocks=raw.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean);
-      const first=blocks[0]||'';
+      let raw=String(record.content||'').replace(/\r\n?/g,'\n').replace(/\u00a0/g,' ').trim();
+      /* Tách nội dung theo dòng, đồng thời nhận diện số thứ tự kể cả khi CMS lưu
+         nhiều đề mục trong cùng một đoạn văn hoặc dùng 1), 1., 1 - */
+      raw=raw.replace(/[ \t]*(?=(?:^|\s)\d{1,2}\s*[.)、:：-]\s+)/g,'\n');
+      const lines=raw.split(/\n+/).map(x=>x.trim()).filter(Boolean);
+      const first=lines[0]||'';
       const normalizedFirst=first.replace(/^#{1,6}\s*/,'').replace(/[：:。．.]+$/,'').trim().toLocaleLowerCase('vi');
       const normalizedTitle=String(record.title||'').replace(/[：:。．.]+$/,'').trim().toLocaleLowerCase('vi');
-      const looksLikeRepeatedHeading=/^(giới thiệu chung|chức năng[, ]+nhiệm vụ)(\b|[\s:：])/i.test(first);
-      if(normalizedTitle && normalizedFirst===normalizedTitle)blocks.shift();
-      else if(looksLikeRepeatedHeading)blocks.shift();
-      blocks.forEach(block=>{
-        const paragraph=document.createElement('p');
-        paragraph.textContent=block.replace(/^#{1,6}\s*/,'');
-        content.append(paragraph);
+      const looksLikeRepeatedHeading=/^(giới thiệu chung|chức năng[, ]+nhiệm vụ)(?:\b|[\s:：])/i.test(first);
+      if((normalizedTitle && normalizedFirst===normalizedTitle)||looksLikeRepeatedHeading)lines.shift();
+      lines.forEach(line=>{
+        const clean=line.replace(/^#{1,6}\s*/,'').trim();
+        const match=clean.match(/^(\d{1,2})\s*[.)、:：-]\s*(.+)$/);
+        if(match){
+          const heading=document.createElement('h3');
+          heading.className='intro-item-heading';
+          heading.textContent=match[1]+'. '+match[2].trim();
+          heading.style.cssText='display:block!important;font-weight:800!important;color:#8f0015!important;font-size:17px!important;line-height:1.55!important;text-align:left!important;margin:20px 0 8px!important;padding:0!important;';
+          content.append(heading);
+        }else{
+          const paragraph=document.createElement('p');
+          paragraph.textContent=clean;
+          paragraph.style.cssText='margin:0 0 15px;color:#303b48;font-size:16px;line-height:1.85;text-align:left;overflow-wrap:anywhere;';
+          content.append(paragraph);
+        }
       });
       const previous=section.querySelector(':scope > [data-intro-dynamic-content], .intro-grid [data-intro-dynamic-content]');
       if(previous)previous.remove();
