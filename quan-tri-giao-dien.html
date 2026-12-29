@@ -144,6 +144,47 @@ input[type=color]{height:42px;padding:3px}.range-line{display:grid;grid-template
     </div>
    </div>
   </section>
+ 
+ <section class="panel" id="footerPanel">
+  <h2>5. Quản lý chân trang (Footer)</h2>
+  <p class="muted">Chỉnh sửa nội dung ba cột, liên kết Facebook, thống kê và dòng bản quyền. Các số liệu truy cập thực tế vẫn do hệ thống thống kê tự động cập nhật.</p>
+  <div class="grid">
+   <div class="field"><label for="fAboutTitle">Tiêu đề cột giới thiệu</label><input id="fAboutTitle"></div>
+   <div class="field"><label for="fOrgName">Tên cơ quan</label><input id="fOrgName"></div>
+   <div class="field" style="grid-column:1/-1"><label for="fAboutText">Nội dung giới thiệu</label><textarea id="fAboutText" rows="3"></textarea></div>
+   <div class="field"><label for="fCategoriesTitle">Tiêu đề cột chuyên mục</label><input id="fCategoriesTitle"></div>
+   <div class="field"><label for="fContactTitle">Tiêu đề cột liên hệ</label><input id="fContactTitle"></div>
+   <div class="field"><label for="fAddress">Địa chỉ</label><input id="fAddress"></div>
+   <div class="field"><label for="fFeedback">Thông tin góp ý</label><input id="fFeedback"></div>
+   <div class="field"><label for="fSocialTitle">Tiêu đề liên kết mạng xã hội</label><input id="fSocialTitle"></div>
+   <div class="field"><label for="fSocial1Name">Tên Facebook thứ nhất</label><input id="fSocial1Name"></div>
+   <div class="field"><label for="fSocial1Url">Địa chỉ Facebook thứ nhất</label><input id="fSocial1Url"></div>
+   <div class="field"><label for="fSocial2Name">Tên Facebook thứ hai</label><input id="fSocial2Name"></div>
+   <div class="field"><label for="fSocial2Url">Địa chỉ Facebook thứ hai</label><input id="fSocial2Url"></div>
+   <div class="field"><label for="fStatsTitle">Tiêu đề thống kê</label><input id="fStatsTitle"></div>
+   <div class="field"><label for="fStat1">Nhãn tổng lượt truy cập</label><input id="fStat1"></div>
+   <div class="field"><label for="fStat2">Nhãn lượt truy cập hôm nay</label><input id="fStat2"></div>
+   <div class="field"><label for="fStat3">Nhãn lượt truy cập trong tháng</label><input id="fStat3"></div>
+   <div class="field" style="grid-column:1/-1"><label>Liên kết chuyên mục (tên và địa chỉ)</label>
+    <div class="grid"><input id="fLink1Name" placeholder="Tên liên kết 1" aria-label="Tên liên kết 1"><input id="fLink1Url" placeholder="Địa chỉ liên kết 1" aria-label="Địa chỉ liên kết 1"><input id="fLink2Name" placeholder="Tên liên kết 2" aria-label="Tên liên kết 2"><input id="fLink2Url" placeholder="Địa chỉ liên kết 2" aria-label="Địa chỉ liên kết 2"><input id="fLink3Name" placeholder="Tên liên kết 3" aria-label="Tên liên kết 3"><input id="fLink3Url" placeholder="Địa chỉ liên kết 3" aria-label="Địa chỉ liên kết 3"><input id="fLink4Name" placeholder="Tên liên kết 4" aria-label="Tên liên kết 4"><input id="fLink4Url" placeholder="Địa chỉ liên kết 4" aria-label="Địa chỉ liên kết 4"><input id="fLink5Name" placeholder="Tên liên kết 5" aria-label="Tên liên kết 5"><input id="fLink5Url" placeholder="Địa chỉ liên kết 5" aria-label="Địa chỉ liên kết 5"><input id="fLink6Name" placeholder="Tên liên kết 6" aria-label="Tên liên kết 6"><input id="fLink6Url" placeholder="Địa chỉ liên kết 6" aria-label="Địa chỉ liên kết 6"></div>
+   </div>
+   <div class="field" style="grid-column:1/-1"><label for="fCopyright">Dòng bản quyền</label><input id="fCopyright"></div>
+   <div class="field" style="grid-column:1/-1"><label for="fCredit">Dòng thông tin thiết kế và phát triển</label><input id="fCredit"></div>
+  </div>
+  <div class="control-group"><h3>Kiểu trình bày Footer</h3>
+   <div class="grid">
+    <div class="field"><label for="fBg">Màu nền Footer</label><input id="fBg" type="color" value="#14283d"></div>
+    <div class="field"><label for="fText">Màu chữ Footer</label><input id="fText" type="color" value="#d2dbe5"></div>
+    <div class="field"><label for="fHeading">Màu tiêu đề Footer</label><input id="fHeading" type="color" value="#f3d88b"></div>
+    <div class="field"><label for="fFontSize">Cỡ chữ nội dung (px)</label><input id="fFontSize" type="number" min="10" max="20" value="11"></div>
+    <div class="field"><label for="fHeadingSize">Cỡ chữ tiêu đề (px)</label><input id="fHeadingSize" type="number" min="10" max="24" value="12"></div>
+    <div class="field"><label for="fGap">Khoảng cách giữa các cột (px)</label><input id="fGap" type="number" min="8" max="80" value="36"></div>
+    <div class="field"><label for="fPadding">Khoảng đệm trên/dưới (px)</label><input id="fPadding" type="number" min="8" max="80" value="28"></div>
+   </div>
+  </div>
+  <div class="actions"><button class="primary" id="saveFooter">Lưu cấu hình Footer</button><button class="secondary" id="resetFooter">Khôi phục Footer mặc định</button></div>
+  <div class="status" id="footerStatus" role="status"></div>
+ </section>
   <div class="note">Cấu hình nâng cao được lưu trong cột theme_config của bảng site_settings. Cần chạy tệp SQL nâng cấp đi kèm và thay cả trang quản trị lẫn trang chủ bằng hai tệp đã cập nhật.</div>
   <div class="note">Lưu ý: trang quản trị này chỉ thao tác với cấu hình giao diện. Việc thay đổi giao diện công khai cần trang chủ được kết nối đọc ba bảng site_settings, site_banner_slides và site_ticker_messages.</div>
  </div>
@@ -161,9 +202,43 @@ function currentTheme(){return {font:$('themeFont').value,baseSize:Number($('the
 function setThemeControls(g={}){const v={...themeDefaults,...g};$('themeFont').value=v.font;$('themeBaseSize').value=v.baseSize;$('themeHeadingSize').value=v.headingSize;$('themeSectionSize').value=v.sectionSize;$('themePrimary').value=v.primary;$('themePrimaryText').value=v.primary;$('themeBackground').value=v.background;$('themeBackgroundText').value=v.background;$('themeText').value=v.text;$('themeTextText').value=v.text;$('themeWidth').value=v.width;$('themeLineHeight').value=v.lineHeight;updateRangeLabels();}
 function updateRangeLabels(){['themeBaseSize','themeHeadingSize','themeSectionSize'].forEach(id=>$(id+'Out').textContent=$(id).value);}
 function syncColor(id){$(id+'Text').value=$(id).value;previewTheme();}
+const footerDefaults={
+ aboutTitle:'GIỚI THIỆU',orgName:'ỦY BAN MẶT TRẬN TỔ QUỐC VIỆT NAM XÃ MỸ ĐỨC',
+ aboutText:'Cổng thông tin hoạt động Mặt trận và các tổ chức thành viên; cập nhật thông tin chính thức phục vụ Nhân dân và cán bộ địa phương.',
+ categoriesTitle:'CHUYÊN MỤC',contactTitle:'THÔNG TIN LIÊN HỆ',
+ address:'Địa chỉ: Ấp Khánh Phát, xã Mỹ Đức, tỉnh An Giang.',feedback:'Gửi ý kiến, góp ý: sử dụng chức năng góp ý trên website.',
+ socialTitle:'KẾT NỐI VỚI MẶT TRẬN',social1Name:'Mỹ Đức quê mình',social1Url:'https://www.facebook.com/myducqueminh',
+ social2Name:'Ủy ban MTTQVN xã Mỹ Đức',social2Url:'https://www.facebook.com/profile.php?id=61578234599344',
+ statsTitle:'THỐNG KÊ TRUY CẬP',stat1:'Tổng lượt truy cập',stat2:'Hôm nay',stat3:'Trong tháng',
+ links:[{name:'Trang chủ',url:'#trang-chu'},{name:'Hoạt động Mặt trận',url:'#mat-tran'},{name:'Các tổ chức',url:'#to-chuc'},{name:'Văn bản - Tài liệu',url:'./van-ban.html'},{name:'Lịch hoạt động - Sự kiện',url:'#su-kien'},{name:'Hình ảnh và video hoạt động',url:'#thu-vien'}],
+ copyright:'© 2026 - Cổng thông tin hoạt động Mặt trận và các tổ chức thành viên xã Mỹ Đức',
+ credit:'Thiết kế và phát triển: Phan Văn Lôi – Chuyên viên Ủy ban Mặt trận Tổ quốc Việt Nam xã Mỹ Đức, tỉnh An Giang.',
+ background:'#14283d',text:'#d2dbe5',heading:'#f3d88b',fontSize:11,headingSize:12,gap:36,padding:28
+};
+function currentFooter(){
+ const f={};Object.keys(footerDefaults).forEach(k=>{if(k!=='links')f[k]=footerDefaults[k];});
+ ['aboutTitle','orgName','aboutText','categoriesTitle','contactTitle','address','feedback','socialTitle','social1Name','social1Url','social2Name','social2Url','statsTitle','stat1','stat2','stat3','copyright','credit'].forEach(k=>{const id='f'+k.charAt(0).toUpperCase()+k.slice(1);f[k]=$(id).value.trim();});
+ f.links=Array.from({length:6},(_,i)=>({name:$('fLink'+(i+1)+'Name').value.trim(),url:$('fLink'+(i+1)+'Url').value.trim()}));
+ ['background','text','heading','fontSize','headingSize','gap','padding'].forEach(k=>{const id='f'+k.charAt(0).toUpperCase()+k.slice(1);f[k]=['fontSize','headingSize','gap','padding'].includes(k)?Number($(id).value):$(id).value;});
+ return f;
+}
+function setFooterControls(data={}){
+ const f={...footerDefaults,...data};const links=Array.isArray(f.links)?f.links:footerDefaults.links;
+ const fields=['aboutTitle','orgName','aboutText','categoriesTitle','contactTitle','address','feedback','socialTitle','social1Name','social1Url','social2Name','social2Url','statsTitle','stat1','stat2','stat3','copyright','credit'];
+ fields.forEach(k=>{const id='f'+k.charAt(0).toUpperCase()+k.slice(1);if($(id))$(id).value=f[k]??footerDefaults[k]??'';});
+ links.forEach((v,i)=>{if(i<6){$('fLink'+(i+1)+'Name').value=v.name||'';$('fLink'+(i+1)+'Url').value=v.url||'';}});
+ ['background','text','heading','fontSize','headingSize','gap','padding'].forEach(k=>{const id='f'+k.charAt(0).toUpperCase()+k.slice(1);$(id).value=f[k]??footerDefaults[k];});
+}
+function validFooterUrl(value){return /^(https?:\/\/|#|\.\/|\.\.\/)/i.test(value||'');}
+function validateFooter(f){
+ for(const key of ['social1Url','social2Url'])if(!/^https:\/\//i.test(f[key]))throw new Error('Địa chỉ Facebook phải bắt đầu bằng https://');
+ f.links.forEach((l,i)=>{if(!l.name||!validFooterUrl(l.url))throw new Error('Liên kết chuyên mục '+(i+1)+' cần có tên và địa chỉ hợp lệ.');});
+ if(!f.aboutTitle||!f.orgName||!f.contactTitle||!f.address)throw new Error('Vui lòng nhập đủ tiêu đề, tên cơ quan và địa chỉ Footer.');
+ if(f.fontSize<10||f.fontSize>20||f.headingSize<10||f.headingSize>24||f.gap<8||f.gap>80||f.padding<8||f.padding>80)throw new Error('Thông số trình bày Footer nằm ngoài giới hạn cho phép.');
+}
 function currentTopline(){return {text:$('toplineContent').value.trim(),fontSize:Number($('toplineFontSize').value)||11,speed:Number($('toplineSpeed').value)||48,color:$('toplineTextColor').value,background:$('toplineBackground').value};}
 function setToplineControls(value={}){const v={text:'Ủy ban Mặt trận Tổ quốc Việt Nam xã Mỹ Đức, tỉnh An Giang - Địa chỉ: ấp Khánh Phát, xã Mỹ Đức, tỉnh An Giang.',fontSize:11,speed:48,color:'#ffffff',background:'#a60000',...value};$('toplineContent').value=v.text;$('toplineFontSize').value=v.fontSize;$('toplineSpeed').value=v.speed;$('toplineTextColor').value=v.color;$('toplineBackground').value=v.background;}
-function previewTheme(){const frame=$('sitePreview');if(!frame?.contentWindow)return;themeConfig.topline=currentTopline();frame.contentWindow.postMessage({type:'MYDUC_THEME_PREVIEW',theme:currentTheme(),topline:themeConfig.topline,elementStyles:themeConfig.elementStyles||{},elementTexts:themeConfig.elementTexts||{}},location.origin);}
+function previewTheme(){const frame=$('sitePreview');if(!frame?.contentWindow)return;themeConfig.topline=currentTopline();frame.contentWindow.postMessage({type:'MYDUC_THEME_PREVIEW',theme:currentTheme(),topline:themeConfig.topline,footer:currentFooter(),elementStyles:themeConfig.elementStyles||{},elementTexts:themeConfig.elementTexts||{}},location.origin);}
 ['themeBaseSize','themeHeadingSize','themeSectionSize','themeWidth','themeLineHeight','themeFont'].forEach(id=>$(id).addEventListener('input',()=>{updateRangeLabels();previewTheme();}));
 [['themePrimary','themePrimaryText'],['themeBackground','themeBackgroundText'],['themeText','themeTextText']].forEach(([color,text])=>{$(color).addEventListener('input',()=>syncColor(color));$(text).addEventListener('change',()=>{if(/^#[0-9a-f]{6}$/i.test($(text).value)){$(color).value=$(text).value;previewTheme();}});});
 ['toplineContent','toplineFontSize','toplineSpeed','toplineTextColor','toplineBackground'].forEach(id=>$(id).addEventListener('input',()=>{themeConfig.topline=currentTopline();previewTheme();}));
@@ -192,8 +267,19 @@ if('ResizeObserver' in window){const previewObserver=new ResizeObserver(fitPrevi
 window.addEventListener('resize',fitPreviewFrame);
 setTimeout(fitPreviewFrame,250);
 $('clearSelected').addEventListener('click',()=>{const s=$('selectedSelector').value;if(!s)return;delete themeConfig.elementStyles[s];delete themeConfig.elementTexts[s];previewTheme();say('selectedStatus','Đã bỏ tùy chỉnh tạm thời.','success');});
-$('saveTheme').addEventListener('click',async()=>{const b=$('saveTheme');b.disabled=true;say('themeStatus','Đang lưu cấu hình giao diện...');try{const {data:{user}}=await db.auth.getUser();themeConfig.global=currentTheme();themeConfig.topline=currentTopline();if(!themeConfig.topline.text)throw new Error('Vui lòng nhập nội dung thanh chữ chạy đầu trang.');if(themeConfig.topline.fontSize<9||themeConfig.topline.fontSize>20||themeConfig.topline.speed<15||themeConfig.topline.speed>120)throw new Error('Cỡ chữ hoặc tốc độ chạy nằm ngoài giới hạn cho phép.');const {error}=await db.from('site_settings').update({theme_config:themeConfig,updated_by:user.id,updated_at:new Date().toISOString()}).eq('id',1);if(error)throw error;say('themeStatus','Đã lưu giao diện. Tải lại website công khai để xem đầy đủ thay đổi.','success');}catch(e){say('themeStatus','Không lưu được. Hãy chạy SQL nâng cấp trước. Chi tiết: '+e.message,'error');}finally{b.disabled=false;}});
-$('resetTheme').addEventListener('click',()=>{if(!confirm('Khôi phục các thiết lập kiểu chữ và màu sắc mặc định?'))return;themeConfig={global:{...themeDefaults},topline:{text:'Ủy ban Mặt trận Tổ quốc Việt Nam xã Mỹ Đức, tỉnh An Giang - Địa chỉ: ấp Khánh Phát, xã Mỹ Đức, tỉnh An Giang.',fontSize:11,speed:48,color:'#ffffff',background:'#a60000'},elementStyles:{},elementTexts:{}};setThemeControls(themeDefaults);setToplineControls(themeConfig.topline);$('selectedSelector').value='';$('selectedText').value='';previewTheme();say('themeStatus','Đã khôi phục mặc định trong bản xem trước. Nhấn Lưu giao diện để lưu.');});
+document.querySelectorAll('#footerPanel input,#footerPanel textarea').forEach(el=>el.addEventListener('input',()=>previewTheme()));
+$('saveFooter').addEventListener('click',async()=>{
+ const b=$('saveFooter');b.disabled=true;say('footerStatus','Đang lưu cấu hình Footer...');
+ try{
+  const f=currentFooter();validateFooter(f);const {data:{user}}=await db.auth.getUser();
+  themeConfig.footer=f;
+  const {error}=await db.from('site_settings').update({theme_config:themeConfig,updated_by:user.id,updated_at:new Date().toISOString()}).eq('id',1);
+  if(error)throw error;say('footerStatus','Đã lưu cấu hình Footer. Tải lại website công khai để kiểm tra.','success');
+ }catch(e){say('footerStatus','Không lưu được: '+e.message,'error');}finally{b.disabled=false;}
+});
+$('resetFooter').addEventListener('click',()=>{if(!confirm('Khôi phục nội dung Footer mặc định?'))return;setFooterControls(footerDefaults);themeConfig.footer={...footerDefaults};previewTheme();say('footerStatus','Đã khôi phục bản mặc định trong bản xem trước. Nhấn Lưu cấu hình Footer để lưu.','success');});
+$('saveTheme').addEventListener('click',async()=>{const b=$('saveTheme');b.disabled=true;say('themeStatus','Đang lưu cấu hình giao diện...');try{const {data:{user}}=await db.auth.getUser();themeConfig.global=currentTheme();themeConfig.topline=currentTopline();themeConfig.footer=currentFooter();validateFooter(themeConfig.footer);if(!themeConfig.topline.text)throw new Error('Vui lòng nhập nội dung thanh chữ chạy đầu trang.');if(themeConfig.topline.fontSize<9||themeConfig.topline.fontSize>20||themeConfig.topline.speed<15||themeConfig.topline.speed>120)throw new Error('Cỡ chữ hoặc tốc độ chạy nằm ngoài giới hạn cho phép.');const {error}=await db.from('site_settings').update({theme_config:themeConfig,updated_by:user.id,updated_at:new Date().toISOString()}).eq('id',1);if(error)throw error;say('themeStatus','Đã lưu giao diện. Tải lại website công khai để xem đầy đủ thay đổi.','success');}catch(e){say('themeStatus','Không lưu được. Hãy chạy SQL nâng cấp trước. Chi tiết: '+e.message,'error');}finally{b.disabled=false;}});
+$('resetTheme').addEventListener('click',()=>{if(!confirm('Khôi phục các thiết lập kiểu chữ và màu sắc mặc định?'))return;themeConfig={global:{...themeDefaults},footer:currentFooter(),topline:{text:'Ủy ban Mặt trận Tổ quốc Việt Nam xã Mỹ Đức, tỉnh An Giang - Địa chỉ: ấp Khánh Phát, xã Mỹ Đức, tỉnh An Giang.',fontSize:11,speed:48,color:'#ffffff',background:'#a60000'},elementStyles:{},elementTexts:{}};setThemeControls(themeDefaults);setToplineControls(themeConfig.topline);$('selectedSelector').value='';$('selectedText').value='';previewTheme();say('themeStatus','Đã khôi phục mặc định trong bản xem trước. Nhấn Lưu giao diện để lưu.');});
 function say(id,msg,kind=''){const el=$(id);el.textContent=msg;el.className='status '+kind;}
 function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function preview(){ $('pvHeading').textContent=$('heading').value;$('pvOrg').textContent=$('orgName').value;$('pvSlogan').textContent=$('slogan').value;$('tickerPreview').textContent=$('tickerText').value||tickers.filter(x=>x.is_active).map(x=>x.message).join('　 ★　 ')||'Nội dung chữ chạy sẽ hiển thị tại đây';}
@@ -221,7 +307,7 @@ async function init(){
 async function loadSettings(){
  const {data,error}=await db.from('site_settings').select('*').eq('id',1).single();if(error)throw error;
  $('heading').value=data.banner_heading;$('orgName').value=data.organization_name;$('slogan').value=data.banner_slogan;$('caption').value=data.banner_caption;
- $('heightDesktop').value=data.banner_height_desktop;$('heightMobile').value=data.banner_height_mobile;$('interval').value=data.slide_interval_seconds;themeConfig=data.theme_config||{global:{},topline:{},elementStyles:{},elementTexts:{}};setToplineControls(themeConfig.topline||{});preview();
+ $('heightDesktop').value=data.banner_height_desktop;$('heightMobile').value=data.banner_height_mobile;$('interval').value=data.slide_interval_seconds;themeConfig=data.theme_config||{global:{},topline:{},elementStyles:{},elementTexts:{}};setToplineControls(themeConfig.topline||{});setFooterControls(themeConfig.footer||{});preview();
 }
 $('saveSettings').addEventListener('click',async()=>{
  const btn=$('saveSettings');btn.disabled=true;say('settingsStatus','Đang lưu...');
