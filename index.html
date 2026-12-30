@@ -2078,6 +2078,33 @@
             }
           }
 
+          // Bổ sung cả ảnh được chèn trực tiếp trong nội dung bài viết vào danh sách trình chiếu.
+          // Trước đây các ảnh này bị loại khỏi thư viện tệp để tránh lặp ở cuối bài,
+          // nhưng cũng khiến bài chỉ có ảnh chèn trong nội dung không đủ ảnh để trình chiếu.
+          try {
+            const inlineDoc = new DOMParser().parseFromString(String(post.content || ''), 'text/html');
+            const knownImagePaths = new Set(signedImages.map(item =>
+              normalizePostImagePath(item.file?.file_path || '')
+            ).filter(Boolean));
+            for (const imgNode of inlineDoc.querySelectorAll('img[data-post-image]')) {
+              const imagePath = String(imgNode.getAttribute('data-post-image') || '').trim();
+              const normalizedPath = normalizePostImagePath(imagePath);
+              if (!normalizedPath || knownImagePaths.has(normalizedPath)) continue;
+              const {data:inlineSigned,error:inlineError} = await db.storage.from(BUCKET).createSignedUrl(imagePath,3600);
+              if (!inlineError && inlineSigned?.signedUrl) {
+                signedImages.push({
+                  file: { file_name: imgNode.getAttribute('alt') || 'Ảnh trong nội dung bài viết', file_path: imagePath },
+                  url: inlineSigned.signedUrl
+                });
+                knownImagePaths.add(normalizedPath);
+              } else {
+                console.warn('Không tạo được URL ảnh chèn trong nội dung:', imagePath, inlineError);
+              }
+            }
+          } catch (inlineImageError) {
+            console.warn('Không nạp được ảnh chèn trong nội dung để trình chiếu:', inlineImageError);
+          }
+
           const layout = document.createElement('div');
           layout.className = 'news-card-layout';
           if (signedImages.length) {
