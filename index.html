@@ -2255,22 +2255,47 @@
           featureColumn.append(featuredCard);
           publishedCards.slice(1).forEach(item => listColumn.append(item));
 
-          // Chỉ trình chiếu ảnh ở khung tin nổi bật (cột chính), không chạy ở các khung tin bên cạnh.
-          // Đổi ảnh trực tiếp, không nhấp nháy/nhạt sáng; nhịp chuyển nhanh và đều hơn.
-          const featuredImages = featuredCard._newsPreviewImages || [];
-          const featuredThumb = featuredCard._newsThumb;
-          const featuredThumbLink = featuredCard._newsThumbLink;
-          if (featuredThumb && featuredThumbLink && featuredImages.length > 1) {
-            let featuredIndex = 0;
-            const changeFeaturedImage = () => {
-              featuredIndex = (featuredIndex + 1) % featuredImages.length;
-              const nextImage = featuredImages[featuredIndex];
-              featuredThumb.src = nextImage.url;
-              featuredThumb.alt = nextImage.file.file_name || 'Ảnh minh họa bài viết';
-              featuredThumbLink.href = nextImage.url;
-            };
-            featuredCard._newsPreviewTimer = window.setInterval(changeFeaturedImage, 2200);
-          }
+          // Trình chiếu chỉ được phép chạy trên đúng thẻ đang nằm ở cột tin nổi bật.
+          // Khi thẻ rời cột chính, timer phải dừng ngay; khi chọn tin khác, khởi chạy lại từ ảnh đầu.
+          const stopNewsPreview = (card) => {
+            if (!card) return;
+            if (card._newsPreviewTimer) {
+              window.clearInterval(card._newsPreviewTimer);
+              card._newsPreviewTimer = null;
+            }
+          };
+
+          const startNewsPreview = (card) => {
+            if (!card || !featureColumn.contains(card)) return;
+            stopNewsPreview(card);
+            const images = card._newsPreviewImages || [];
+            const thumb = card._newsThumb;
+            const thumbLink = card._newsThumbLink;
+            if (!thumb || !thumbLink || images.length < 2) return;
+
+            let index = 0;
+            // Luôn đồng bộ ảnh ban đầu với ảnh đầu tiên của bài được chọn.
+            thumb.src = images[0].url;
+            thumb.alt = images[0].file.file_name || 'Ảnh minh họa bài viết';
+            thumbLink.href = images[0].url;
+
+            card._newsPreviewTimer = window.setInterval(() => {
+              // Phòng trường hợp thẻ đã được chuyển cột nhưng timer chưa kịp dừng.
+              if (!featureColumn.contains(card)) {
+                stopNewsPreview(card);
+                return;
+              }
+              index = (index + 1) % images.length;
+              const next = images[index];
+              thumb.src = next.url;
+              thumb.alt = next.file.file_name || 'Ảnh minh họa bài viết';
+              thumbLink.href = next.url;
+            }, 1800);
+          };
+
+          // Dừng mọi timer cũ trước khi chỉ bật trình chiếu cho thẻ chính hiện tại.
+          publishedCards.forEach(stopNewsPreview);
+          startNewsPreview(featuredCard);
         } else {
           featureColumn.append(makeText('p','news-no-posts','Chưa có tin bài được duyệt và xuất bản.'));
         }
@@ -2297,19 +2322,23 @@
           const previousFeatured = featureColumn.querySelector(':scope > .card');
 
           if (previousFeatured) {
-            // Thu gọn bài đang nổi bật trước khi chuyển nó về danh sách.
+            // Dừng trình chiếu trước khi đưa bài cũ về cột bên; ảnh bên cạnh phải đứng yên.
+            stopNewsPreview(previousFeatured);
             if (previousFeatured._setNewsDetailState) {
               previousFeatured._setNewsDetailState(false);
             }
             listColumn.insertBefore(previousFeatured, listColumn.firstChild);
           }
 
+          // Nếu thẻ được chọn từng có timer cũ, dừng timer trước khi chuyển vào khung chính.
+          stopNewsPreview(card);
           featureColumn.replaceChildren(card);
 
-          // Bài vừa chọn hiển thị ở khung chính, ở trạng thái thu gọn.
+          // Bài vừa chọn hiển thị ở khung chính, thu gọn và bắt đầu trình chiếu ảnh của chính bài đó.
           if (card._setNewsDetailState) {
             card._setNewsDetailState(false);
           }
+          startNewsPreview(card);
         });
 
         // Banner được nạp riêng từ cấu hình quản trị Supabase.
