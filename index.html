@@ -2026,7 +2026,20 @@
           const body = String(post.content || post.summary || '').trim();
           const summary = plainNewsText(post.summary || post.content || '');
           const files = filesByPost.get(post.id) || [];
-          const images = files.filter(f => String(f.mime_type || '').startsWith('image/'));
+          // Ảnh được chèn trực tiếp trong nội dung đã có data-post-image.
+          // Không đưa các tệp này vào thư viện ảnh cuối bài lần thứ hai.
+          const normalizePostImagePath = value => String(value || '').trim().replace(/^\/+/, '').split('?')[0];
+          const inlineImagePaths = new Set();
+          try {
+            const contentDoc = new DOMParser().parseFromString(String(post.content || ''), 'text/html');
+            contentDoc.querySelectorAll('img[data-post-image]').forEach(img => {
+              const path = normalizePostImagePath(img.getAttribute('data-post-image'));
+              if (path) inlineImagePaths.add(path);
+            });
+          } catch (parseError) {
+            console.warn('Không phân tích được danh sách ảnh chèn trong nội dung:', parseError);
+          }
+          const images = files.filter(f => String(f.mime_type || '').startsWith('image/') && !inlineImagePaths.has(normalizePostImagePath(f.file_path)));
           const docs = files.filter(f => !String(f.mime_type || '').startsWith('image/'));
 
           // Ưu tiên ảnh được lưu trong posts.cover_image; các ảnh còn lại là thư viện.
