@@ -210,7 +210,7 @@
   <div class="overview-stat"><span>Góp ý người dân</span><strong id="ovFeedback">--</strong><small>Chưa đưa vào thùng rác</small></div>
  </div>
  <div class="overview-section" id="monthlyOverviewSection">
-  <div class="overview-head"><div><h3>Thống kê hoạt động trong tháng</h3><p class="muted">Số liệu được tính theo thời điểm tạo bài, xuất bản, tạo sự kiện và tiếp nhận góp ý.</p></div><label class="monthly-filter">Chọn tháng <input type="month" id="overviewMonth" aria-label="Chọn tháng thống kê"></label></div>
+  <div class="overview-head"><div><h3>Thống kê hoạt động trong tháng</h3><p class="muted">Số liệu được tính theo thời điểm tạo bài, xuất bản, tạo sự kiện và tiếp nhận góp ý.</p></div><div class="actions" style="align-items:center"><label class="monthly-filter">Chọn tháng <input type="month" id="overviewMonth" aria-label="Chọn tháng thống kê"></label><button class="btn" type="button" id="exportMonthlyReportBtn">↓ Xuất báo cáo Excel</button></div></div>
   <div class="overview-grid monthly-overview-grid" aria-live="polite">
    <div class="overview-stat"><span>Bài viết tạo mới</span><strong id="ovMonthPosts">--</strong><small>Bài được tạo trong tháng</small></div>
    <div class="overview-stat"><span>Bài viết xuất bản</span><strong id="ovMonthPublished">--</strong><small>Bài công khai trong tháng</small></div>
@@ -358,6 +358,7 @@ async function init(){
    await loadAdminPosts();
    document.getElementById('refreshOverviewBtn').addEventListener('click',loadOverview);
    document.getElementById('overviewMonth')?.addEventListener('change',loadMonthlyOverview);
+   document.getElementById('exportMonthlyReportBtn')?.addEventListener('click',exportMonthlyReport);
    document.querySelectorAll('[data-overview-panel]').forEach(button=>button.addEventListener('click',()=>document.querySelector(`.nav button[data-panel="${button.dataset.overviewPanel}"]`)?.click()));
    document.getElementById('refreshFeedbackBtn').addEventListener('click',loadFeedback);
    document.getElementById('showFeedbackTrashBtn').addEventListener('click',()=>{
@@ -783,6 +784,62 @@ async function loadMonthlyOverview(){
 }
 
 function countQueryForMonth(table,configure){let q=client.from(table).select('id',{count:'exact',head:true});return configure?configure(q):q;}
+
+
+let monthlyXlsxLoader=null;
+function ensureXlsxLibrary(){
+ if(window.XLSX)return Promise.resolve(window.XLSX);
+ if(monthlyXlsxLoader)return monthlyXlsxLoader;
+ monthlyXlsxLoader=new Promise((resolve,reject)=>{
+  const script=document.createElement('script');
+  script.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+  script.onload=()=>window.XLSX?resolve(window.XLSX):reject(new Error('Không khởi tạo được thư viện Excel.'));
+  script.onerror=()=>reject(new Error('Không tải được thư viện Excel.'));
+  document.head.appendChild(script);
+ });
+ return monthlyXlsxLoader;
+}
+function reportDate(value){return value?new Date(value).toLocaleString('vi-VN') : '';}
+async function exportMonthlyReport(){
+ const btn=document.getElementById('exportMonthlyReportBtn');
+ if(currentProfile?.role!=='admin'){alert('Chỉ Admin Mặt trận mới có quyền xuất báo cáo.');return;}
+ const range=getOverviewMonthRange(document.getElementById('overviewMonth')?.value);
+ const [year,month]=range.value.split('-');
+ const start=range.start,end=range.end;
+ btn.disabled=true;const oldText=btn.textContent;btn.textContent='Đang tổng hợp...';
+ try{
+  const [postsCreated,postsPublished,eventsResult,feedbackResult]=await Promise.all([
+   client.from('posts').select('id,title,status,created_at,published_at,organization_id').gte('created_at',start).lt('created_at',end).order('created_at',{ascending:true}),
+   client.from('posts').select('id,title,status,created_at,published_at,organization_id').gte('published_at',start).lt('published_at',end).order('published_at',{ascending:true}),
+   client.from('events').select('id,title,description,location,start_time,end_time,status,created_at,organization_id').gte('created_at',start).lt('created_at',end).order('created_at',{ascending:true}),
+   client.from('feedback_messages').select('id,full_name,contact_info,content,status,created_at').gte('created_at',start).lt('created_at',end).is('deleted_at',null).order('created_at',{ascending:true})
+  ]);
+  const failed=[postsCreated,postsPublished,eventsResult,feedbackResult].find(r=>r.error);
+  if(failed)throw failed.error;
+  const orgMap=new Map((organizations||[]).map(o=>[String(o.id),o.name]));
+  const summary=[
+   ['Chỉ tiêu','Số lượng','Ghi chú'],
+   ['Bài viết tạo mới',postsCreated.data?.length||0,`Theo created_at trong ${month}/${year}`],
+   ['Bài viết xuất bản',postsPublished.data?.length||0,`Theo published_at trong ${month}/${year}`],
+   ['Sự kiện tạo mới',eventsResult.data?.length||0,`Theo created_at trong ${month}/${year}`],
+   ['Góp ý tiếp nhận',feedbackResult.data?.length||0,`Chưa đưa vào thùng rác; theo created_at trong ${month}/${year}`]
+  ];
+  const postRows=[['Tiêu đề','Đơn vị','Trạng thái','Ngày tạo','Ngày xuất bản'],...(postsCreated.data||[]).map(r=>[r.title||'',orgMap.get(String(r.organization_id))||'Chưa xác định',statusLabel(r.status),reportDate(r.created_at),reportDate(r.published_at)])];
+  const publishedRows=[['Tiêu đề','Đơn vị','Trạng thái','Ngày xuất bản'],...(postsPublished.data||[]).map(r=>[r.title||'',orgMap.get(String(r.organization_id))||'Chưa xác định',statusLabel(r.status),reportDate(r.published_at)])];
+  const eventRows=[['Tên sự kiện','Đơn vị','Địa điểm','Bắt đầu','Kết thúc','Trạng thái','Ngày tạo'],...(eventsResult.data||[]).map(r=>[r.title||'',orgMap.get(String(r.organization_id))||'Chưa xác định',r.location||'',reportDate(r.start_time),reportDate(r.end_time),eventStatusText(r.status),reportDate(r.created_at)])];
+  const feedbackRows=[['Thời gian tiếp nhận','Người gửi','Thông tin liên hệ','Nội dung','Trạng thái'],...(feedbackResult.data||[]).map(r=>[reportDate(r.created_at),r.full_name||'',r.contact_info||'',r.content||'',({new:'Mới tiếp nhận',in_progress:'Đang xử lý',resolved:'Đã giải quyết'}[r.status]||r.status||'Chưa rõ')])];
+  const XLSX=await ensureXlsxLibrary();
+  const wb=XLSX.utils.book_new();
+  const addSheet=(name,rows)=>{const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=rows[0].map((_,i)=>({wch:Math.min(55,Math.max(14,...rows.slice(0,80).map(row=>String(row[i]??'').length+2)))}));XLSX.utils.book_append_sheet(wb,ws,name);};
+  addSheet('Tong hop',summary);addSheet('Bai viet tao moi',postRows);addSheet('Bai viet xuat ban',publishedRows);addSheet('Su kien',eventRows);addSheet('Gop y nguoi dan',feedbackRows);
+  XLSX.writeFile(wb,`Bao-cao-Mat-tran-${year}-${month}.xlsx`);
+  document.getElementById('overviewMonthStatus').textContent=`Đã tạo báo cáo Excel tháng ${month}/${year}.`;
+ }catch(err){
+  const msg=err?.message||'Lỗi không xác định';
+  document.getElementById('overviewMonthStatus').textContent='Không xuất được báo cáo Excel: '+msg;
+  alert('Không xuất được báo cáo Excel. '+msg);
+ }finally{btn.disabled=false;btn.textContent=oldText;}
+}
 
 async function loadAdminPosts(){
  const host=document.getElementById('adminPostsList');
