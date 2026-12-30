@@ -2032,15 +2032,11 @@
           // Không đưa các tệp này vào thư viện ảnh cuối bài lần thứ hai.
           const normalizePostImagePath = value => String(value || '').trim().replace(/^\/+/, '').split('?')[0];
           const inlineImagePaths = new Set();
-          let firstInlineImagePath = '';
           try {
             const contentDoc = new DOMParser().parseFromString(String(post.content || ''), 'text/html');
             contentDoc.querySelectorAll('img[data-post-image]').forEach(img => {
               const path = normalizePostImagePath(img.getAttribute('data-post-image'));
-              if (path) {
-                inlineImagePaths.add(path);
-                if (!firstInlineImagePath) firstInlineImagePath = path;
-              }
+              if (path) inlineImagePaths.add(path);
             });
           } catch (parseError) {
             console.warn('Không phân tích được danh sách ảnh chèn trong nội dung:', parseError);
@@ -2070,11 +2066,11 @@
           const coverPath = String(post.cover_image || '').trim();
           if (coverPath && !orderedImages.some(file => file.file_path === coverPath)) {
             if (/^https?:\/\//i.test(coverPath)) {
-              signedImages.unshift({file:{file_name:'Ảnh bìa bài viết',file_path:coverPath},url:coverPath});
+              signedImages.unshift({file:{file_name:'Ảnh bìa bài viết'},url:coverPath});
             } else {
               const {data:coverSigned,error:coverError} = await db.storage.from(BUCKET).createSignedUrl(coverPath,3600);
               if (!coverError && coverSigned?.signedUrl) {
-                signedImages.unshift({file:{file_name:'Ảnh bìa bài viết',file_path:coverPath},url:coverSigned.signedUrl});
+                signedImages.unshift({file:{file_name:'Ảnh bìa bài viết'},url:coverSigned.signedUrl});
                 if (bannerImageUrls.length < 20) bannerImageUrls.push(coverSigned.signedUrl);
               } else {
                 console.warn('Không tạo được URL ảnh bìa:',coverPath,coverError);
@@ -2082,46 +2078,23 @@
             }
           }
 
-          // Nếu bài không có ảnh bìa dùng riêng, lấy ảnh đầu tiên được chèn trong nội dung làm ảnh xem trước ở thẻ tin.
-          // Ảnh này vẫn được loại khỏi thư viện ảnh cuối bài để tránh hiển thị lặp.
-          const normalizedCoverPath = normalizePostImagePath(coverPath);
-          const hasUsableCover = !!normalizedCoverPath && signedImages.some(item =>
-            normalizePostImagePath(item.file?.file_path) === normalizedCoverPath
-          );
-          // Tập ảnh dùng riêng cho khung xem trước: ảnh bìa, ảnh trong nội dung và ảnh thư viện.
-          // Không thay đổi danh sách signedImages dùng ở phần nội dung chi tiết/thư viện cuối bài.
-          const previewImages = [...signedImages];
-          const previewPathSet = new Set(previewImages.map(item => normalizePostImagePath(item.file?.file_path)));
-          for (const inlinePath of inlineImagePaths) {
-            if (!inlinePath || previewPathSet.has(normalizePostImagePath(inlinePath))) continue;
-            const {data:inlineSigned,error:inlineError} = await db.storage.from(BUCKET).createSignedUrl(inlinePath,3600);
-            if (!inlineError && inlineSigned?.signedUrl) {
-              previewImages.push({file:{file_name:'Ảnh trong nội dung bài viết',file_path:inlinePath},url:inlineSigned.signedUrl});
-              previewPathSet.add(normalizePostImagePath(inlinePath));
-            } else {
-              console.warn('Không tạo được ảnh xem trước từ nội dung bài viết:',inlinePath,inlineError);
-            }
-          }
-
           const layout = document.createElement('div');
           layout.className = 'news-card-layout';
-          if (previewImages.length) {
+          if (signedImages.length) {
             const thumbLink = document.createElement('a');
             thumbLink.className = 'news-thumb-link';
-            thumbLink.href = previewImages[0].url;
+            thumbLink.href = signedImages[0].url;
             thumbLink.target = '_blank';
             thumbLink.rel = 'noopener noreferrer';
             const thumb = document.createElement('img');
             thumb.className = 'news-thumb';
-            thumb.src = previewImages[0].url;
-            thumb.alt = previewImages[0].file.file_name || 'Ảnh minh họa bài viết';
+            thumb.src = signedImages[0].url;
+            thumb.alt = signedImages[0].file.file_name || 'Ảnh minh họa bài viết';
             thumb.loading = 'lazy';
-            thumb.decoding = 'async';
             thumbLink.append(thumb);
             layout.append(thumbLink);
-
-            // Lưu bộ ảnh xem trước; chỉ khởi chạy trình chiếu cho tin nổi bật ở cột chính.
-            card._newsPreviewImages = previewImages;
+            // Lưu danh sách ảnh và phần tử thumbnail để trình chiếu chỉ chạy ở khung chính.
+            card._newsPreviewImages = signedImages.slice();
             card._newsThumb = thumb;
             card._newsThumbLink = thumbLink;
           } else {
@@ -2251,51 +2224,8 @@
         listColumn.className = 'news-list-column';
 
         if (publishedCards.length) {
-          const featuredCard = publishedCards[0];
-          featureColumn.append(featuredCard);
+          featureColumn.append(publishedCards[0]);
           publishedCards.slice(1).forEach(item => listColumn.append(item));
-
-          // Trình chiếu chỉ được phép chạy trên đúng thẻ đang nằm ở cột tin nổi bật.
-          // Khi thẻ rời cột chính, timer phải dừng ngay; khi chọn tin khác, khởi chạy lại từ ảnh đầu.
-          const stopNewsPreview = (card) => {
-            if (!card) return;
-            if (card._newsPreviewTimer) {
-              window.clearInterval(card._newsPreviewTimer);
-              card._newsPreviewTimer = null;
-            }
-          };
-
-          const startNewsPreview = (card) => {
-            if (!card || !featureColumn.contains(card)) return;
-            stopNewsPreview(card);
-            const images = card._newsPreviewImages || [];
-            const thumb = card._newsThumb;
-            const thumbLink = card._newsThumbLink;
-            if (!thumb || !thumbLink || images.length < 2) return;
-
-            let index = 0;
-            // Luôn đồng bộ ảnh ban đầu với ảnh đầu tiên của bài được chọn.
-            thumb.src = images[0].url;
-            thumb.alt = images[0].file.file_name || 'Ảnh minh họa bài viết';
-            thumbLink.href = images[0].url;
-
-            card._newsPreviewTimer = window.setInterval(() => {
-              // Phòng trường hợp thẻ đã được chuyển cột nhưng timer chưa kịp dừng.
-              if (!featureColumn.contains(card)) {
-                stopNewsPreview(card);
-                return;
-              }
-              index = (index + 1) % images.length;
-              const next = images[index];
-              thumb.src = next.url;
-              thumb.alt = next.file.file_name || 'Ảnh minh họa bài viết';
-              thumbLink.href = next.url;
-            }, 1800);
-          };
-
-          // Dừng mọi timer cũ trước khi chỉ bật trình chiếu cho thẻ chính hiện tại.
-          publishedCards.forEach(stopNewsPreview);
-          startNewsPreview(featuredCard);
         } else {
           featureColumn.append(makeText('p','news-no-posts','Chưa có tin bài được duyệt và xuất bản.'));
         }
@@ -2312,36 +2242,68 @@
 
         host.append(featureColumn, listColumn);
 
-        // Chọn bất kỳ vị trí nào trên thẻ tin ở cột bên (kể cả nút "Xem chi tiết")
-        // để đưa bài đó lên khung chính. Chỉ các liên kết/tác vụ tệp và media mới không kích hoạt đổi bài.
+        // Trình chiếu chỉ chạy trên thẻ đang nằm trong khung chính.
+        const stopNewsPreview = (card) => {
+          if (!card || !card._newsPreviewTimer) return;
+          window.clearInterval(card._newsPreviewTimer);
+          card._newsPreviewTimer = null;
+        };
+
+        const startNewsPreview = (card) => {
+          if (!card || !featureColumn.contains(card)) return;
+          stopNewsPreview(card);
+          const images = card._newsPreviewImages || [];
+          const thumb = card._newsThumb;
+          const link = card._newsThumbLink;
+          if (!thumb || !link || images.length < 2) return;
+
+          let index = 0;
+          thumb.src = images[0].url;
+          thumb.alt = images[0].file.file_name || 'Ảnh minh họa bài viết';
+          link.href = images[0].url;
+
+          card._newsPreviewTimer = window.setInterval(() => {
+            if (!featureColumn.contains(card)) {
+              stopNewsPreview(card);
+              return;
+            }
+            index = (index + 1) % images.length;
+            const next = images[index];
+            thumb.src = next.url;
+            thumb.alt = next.file.file_name || 'Ảnh minh họa bài viết';
+            link.href = next.url;
+          }, 2000);
+        };
+
+        // Khởi động trình chiếu cho bài đầu tiên ở khung chính.
+        const initialFeatured = featureColumn.querySelector(':scope > .card');
+        if (initialFeatured) startNewsPreview(initialFeatured);
+
+        // Chọn bài ở khung bên để đưa lên khung chính; dừng bài cũ và khởi động lại từ ảnh đầu.
         host.addEventListener('click', (event) => {
           const target = event.target instanceof Element ? event.target : null;
           if (!target) return;
+          const card = target.closest('.news-list-column > .card');
+          if (!card) return;
 
-          const card = target.closest('.card');
-          if (!card || !listColumn.contains(card)) return;
-
-          // Không đổi bài khi người xem bấm vào tài liệu/ảnh đính kèm để mở tệp.
+          // Không đổi bài khi người xem thao tác với tệp đính kèm hoặc media.
           if (target.closest('.news-file, .news-image-link, video, audio')) return;
 
+          // Nhấn thumbnail không mở ảnh riêng; thao tác này chọn bài lên khung chính.
           const thumbLink = target.closest('.news-thumb-link');
           if (thumbLink) event.preventDefault();
 
-          // Bấm lại bài đang ở khung chính thì không làm xáo trộn vị trí.
           const previousFeatured = featureColumn.querySelector(':scope > .card');
-          if (previousFeatured === card) return;
+          if (!previousFeatured || previousFeatured === card) return;
 
-          if (previousFeatured) {
-            stopNewsPreview(previousFeatured);
-            if (previousFeatured._setNewsDetailState) {
-              previousFeatured._setNewsDetailState(false);
-            }
-            listColumn.insertBefore(previousFeatured, listColumn.firstChild);
+          stopNewsPreview(previousFeatured);
+          if (previousFeatured._setNewsDetailState) {
+            previousFeatured._setNewsDetailState(false);
           }
+          listColumn.insertBefore(previousFeatured, listColumn.firstChild);
 
           stopNewsPreview(card);
           featureColumn.replaceChildren(card);
-
           if (card._setNewsDetailState) {
             card._setNewsDetailState(false);
           }
