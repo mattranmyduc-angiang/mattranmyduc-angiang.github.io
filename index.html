@@ -2312,17 +2312,26 @@
 
         host.append(featureColumn, listColumn);
 
-        // Chọn tin ở cột giữa để hoán đổi với bài đại diện bên trái.
+        // Chọn bất kỳ vị trí nào trên thẻ tin ở cột bên (kể cả nút "Xem chi tiết")
+        // để đưa bài đó lên khung chính. Chỉ các liên kết/tác vụ tệp và media mới không kích hoạt đổi bài.
         host.addEventListener('click', (event) => {
-          const card = event.target.closest('.news-list-column > .card');
-          if (!card || event.target.closest('button, video, audio, .news-file, .news-image-link')) return;
-          const thumbLink = event.target.closest('.news-thumb-link');
+          const target = event.target instanceof Element ? event.target : null;
+          if (!target) return;
+
+          const card = target.closest('.card');
+          if (!card || !listColumn.contains(card)) return;
+
+          // Không đổi bài khi người xem bấm vào tài liệu/ảnh đính kèm để mở tệp.
+          if (target.closest('.news-file, .news-image-link, video, audio')) return;
+
+          const thumbLink = target.closest('.news-thumb-link');
           if (thumbLink) event.preventDefault();
 
+          // Bấm lại bài đang ở khung chính thì không làm xáo trộn vị trí.
           const previousFeatured = featureColumn.querySelector(':scope > .card');
+          if (previousFeatured === card) return;
 
           if (previousFeatured) {
-            // Dừng trình chiếu trước khi đưa bài cũ về cột bên; ảnh bên cạnh phải đứng yên.
             stopNewsPreview(previousFeatured);
             if (previousFeatured._setNewsDetailState) {
               previousFeatured._setNewsDetailState(false);
@@ -2330,11 +2339,9 @@
             listColumn.insertBefore(previousFeatured, listColumn.firstChild);
           }
 
-          // Nếu thẻ được chọn từng có timer cũ, dừng timer trước khi chuyển vào khung chính.
           stopNewsPreview(card);
           featureColumn.replaceChildren(card);
 
-          // Bài vừa chọn hiển thị ở khung chính, thu gọn và bắt đầu trình chiếu ảnh của chính bài đó.
           if (card._setNewsDetailState) {
             card._setNewsDetailState(false);
           }
