@@ -16,7 +16,7 @@
 [hidden]{display:none!important}
 
 /* Trình soạn thảo trực quan và xem trước ảnh */
-.editor-toolbar{display:flex;flex-wrap:wrap;gap:6px;padding:9px;border:1px solid #cfd5df;border-bottom:0;border-radius:8px 8px 0 0;background:#f7f8fa}.editor-toolbar button{border:1px solid #d7dce4;background:#fff;border-radius:5px;padding:7px 10px;cursor:pointer;font-weight:600;color:#263445}.editor-toolbar button:hover{background:#eef2f7}.rich-editor{min-height:230px;padding:14px;border:1px solid #cfd5df;border-radius:0 0 8px 8px;outline:none;line-height:1.65;overflow-wrap:anywhere}.rich-editor:focus{border-color:#9aa9bc;box-shadow:0 0 0 2px #a9000012}.rich-editor:empty:before{content:attr(data-placeholder);color:#98a2b3}.preview-grid{display:flex;flex-wrap:wrap;gap:10px;margin-top:9px}.preview-item{width:112px;font-size:11px;color:#475467;overflow-wrap:anywhere}.preview-item img{width:112px;height:82px;object-fit:cover;border:1px solid #e5e9ef;border-radius:6px;display:block;margin-bottom:4px}.existing-files{padding:9px;background:#f8fafc;border-radius:7px;font-size:13px;line-height:1.7}
+.editor-toolbar{display:flex;flex-wrap:wrap;gap:6px;padding:9px;border:1px solid #cfd5df;border-bottom:0;border-radius:8px 8px 0 0;background:#f7f8fa}.editor-toolbar button{border:1px solid #d7dce4;background:#fff;border-radius:5px;padding:7px 10px;cursor:pointer;font-weight:600;color:#263445}.editor-toolbar button:hover{background:#eef2f7}.rich-editor{min-height:230px;padding:14px;border:1px solid #cfd5df;border-radius:0 0 8px 8px;outline:none;line-height:1.65;overflow-wrap:anywhere}.rich-editor:focus{border-color:#9aa9bc;box-shadow:0 0 0 2px #a9000012}.rich-editor:empty:before{content:attr(data-placeholder);color:#98a2b3}.preview-grid{display:flex;flex-wrap:wrap;gap:10px;margin-top:9px}.preview-item{width:112px;font-size:11px;color:#475467;overflow-wrap:anywhere}.preview-item img{width:112px;height:82px;object-fit:cover;border:1px solid #e5e9ef;border-radius:6px;display:block;margin-bottom:4px}.existing-files{padding:9px;background:#f8fafc;border-radius:7px;font-size:13px;line-height:1.7}.rich-editor img{display:block;max-width:100%;height:auto;max-height:620px;object-fit:contain;margin:14px auto;border-radius:8px}.post-preview-dialog{width:min(900px,94vw);max-height:90vh;overflow:auto;border:0;border-radius:12px;padding:22px;box-shadow:0 18px 60px #0003}.post-preview-dialog::backdrop{background:#17203399}.post-preview-content{line-height:1.8;overflow-wrap:anywhere}.post-preview-content img{display:block;max-width:100%;height:auto;max-height:620px;object-fit:contain;margin:16px auto;border-radius:8px}
 </style>
 </head>
 <body>
@@ -228,7 +228,7 @@
 <div class="field"><label for="postTitle">Tiêu đề bài viết *</label><input id="postTitle" maxlength="250" required placeholder="Nhập tiêu đề bài viết"></div>
 <div class="field"><label for="postSummary">Tóm tắt</label><textarea id="postSummary" rows="3" maxlength="1000" placeholder="Tóm tắt nội dung chính"></textarea></div>
 <div class="field"><label>Nội dung bài viết *</label><div class="editor-toolbar" role="toolbar" aria-label="Công cụ định dạng nội dung">
-<button type="button" data-cmd="bold" title="Đậm"><b>B</b></button><button type="button" data-cmd="italic" title="Nghiêng"><i>I</i></button><button type="button" data-cmd="underline" title="Gạch chân"><u>U</u></button><button type="button" data-cmd="insertUnorderedList">• Danh sách</button><button type="button" data-cmd="insertOrderedList">1. Đánh số</button><button type="button" data-cmd="justifyLeft">Trái</button><button type="button" data-cmd="justifyCenter">Giữa</button><button type="button" data-cmd="justifyRight">Phải</button><button type="button" data-cmd="removeFormat">Xóa định dạng</button></div><div id="postContentEditor" class="rich-editor" contenteditable="true" role="textbox" aria-multiline="true" data-placeholder="Nhập nội dung bài viết..."></div><textarea id="postContent" required hidden></textarea></div>
+<button type="button" data-cmd="bold" title="Đậm"><b>B</b></button><button type="button" data-cmd="italic" title="Nghiêng"><i>I</i></button><button type="button" data-cmd="underline" title="Gạch chân"><u>U</u></button><button type="button" data-cmd="insertUnorderedList">• Danh sách</button><button type="button" data-cmd="insertOrderedList">1. Đánh số</button><button type="button" data-cmd="justifyLeft">Trái</button><button type="button" data-cmd="justifyCenter">Giữa</button><button type="button" data-cmd="justifyRight">Phải</button><button type="button" data-cmd="removeFormat">Xóa định dạng</button><button type="button" id="insertPostImageBtn" title="Chèn ảnh vào vị trí con trỏ">▧ Chèn ảnh</button><button type="button" id="previewPostBtn" title="Xem trước bài viết">◉ Xem trước</button><input type="file" id="inlinePostImageInput" accept="image/jpeg,image/png,image/webp" hidden></div><div id="postContentEditor" class="rich-editor" contenteditable="true" role="textbox" aria-multiline="true" data-placeholder="Nhập nội dung bài viết..."></div><textarea id="postContent" required hidden></textarea></div>
 <div class="field"><label for="postCoverImage">Ảnh đại diện bài viết (chọn 01 ảnh)</label><input id="postCoverImage" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"><div class="file-list" id="coverPreview">Chưa chọn ảnh đại diện mới.</div></div>
 <div class="field"><label for="postGalleryImages">Thư viện ảnh bài viết (có thể chọn nhiều ảnh)</label><input id="postGalleryImages" type="file" multiple accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"><div class="file-list" id="galleryPreview">Chưa chọn ảnh mới.</div></div>
 <div class="field"><label for="postFiles">Tài liệu đính kèm (Word, PDF)</label><input id="postFiles" type="file" multiple accept=".doc,.docx,.pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf"><div class="file-list" id="selectedFiles">Chưa chọn tệp.</div></div>
@@ -236,6 +236,7 @@
 <div class="actions"><button class="btn secondary" type="button" id="saveDraftBtn">Lưu bản nháp</button><button class="btn" type="button" id="submitPostBtn">Gửi bài chờ duyệt</button><button class="btn secondary" type="button" id="resetPostBtn">Làm mới</button></div>
 <div class="status" id="postFormStatus" role="status"></div>
 </form>
+<dialog id="postPreviewDialog" class="post-preview-dialog"><div class="actions" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Xem trước bài viết</h2><button type="button" class="btn secondary" id="closePostPreviewBtn">Đóng xem trước</button></div><article style="padding:12px 2px"><h1 id="previewPostTitle"></h1><p id="previewPostSummary" style="color:#667085"></p><div id="previewPostContent" class="post-preview-content"></div></article><div class="actions"><button type="button" class="btn" id="backToPostEditBtn">Quay lại chỉnh sửa</button></div></dialog>
 <hr style="border:0;border-top:1px solid #edf0f4;margin:22px 0">
 <h2>Bài viết của đơn vị</h2>
 <div class="actions"><button class="btn secondary" id="refreshPostsBtn" type="button">Tải lại danh sách</button></div>
@@ -508,6 +509,9 @@ async function deleteCategory(c){
   await loadCategories();await loadPostCategories();
  }catch(e){document.getElementById('categoryStatus').textContent='Không xóa được chuyên mục: '+(e.message||e);}
 }
+const pendingInlinePostImages=new Map();
+let postEditorSavedRange=null;
+function rememberPostEditorRange(){const editor=document.getElementById('postContentEditor');const sel=window.getSelection();if(sel&&sel.rangeCount&&editor.contains(sel.anchorNode)){postEditorSavedRange=sel.getRangeAt(0).cloneRange();}}
 function setupContributor(adminMode=false){
  if(adminMode){document.getElementById('adminOrganizationField').hidden=false;document.getElementById('saveDraftBtn').hidden=false;document.getElementById('submitPostBtn').textContent='Xuất bản bài viết';}
  const input=document.getElementById('postFiles');
@@ -515,7 +519,13 @@ function setupContributor(adminMode=false){
  const gallery=document.getElementById('postGalleryImages');
  const editor=document.getElementById('postContentEditor');
  const hidden=document.getElementById('postContent');
- document.querySelectorAll('.editor-toolbar button').forEach(btn=>btn.addEventListener('click',()=>{editor.focus();document.execCommand(btn.dataset.cmd,false,null);hidden.value=editor.innerHTML;}));
+ editor.addEventListener('keyup',rememberPostEditorRange);editor.addEventListener('mouseup',rememberPostEditorRange);editor.addEventListener('input',rememberPostEditorRange);
+ document.getElementById('insertPostImageBtn').addEventListener('click',()=>{rememberPostEditorRange();document.getElementById('inlinePostImageInput').click();});
+ document.getElementById('inlinePostImageInput').addEventListener('change',event=>{const file=event.target.files&&event.target.files[0];event.target.value='';if(!file)return;if(!['image/jpeg','image/png','image/webp'].includes(file.type)){document.getElementById('postFormStatus').textContent='Ảnh chèn trong bài chỉ hỗ trợ JPG, PNG hoặc WebP.';return;}if(file.size>5*1024*1024){document.getElementById('postFormStatus').textContent='Ảnh chèn trong bài không được vượt quá 5 MB.';return;}editor.focus();const url=URL.createObjectURL(file);pendingInlinePostImages.set(url,file);const img=document.createElement('img');img.src=url;img.alt=file.name;img.dataset.pendingInlineImage='1';img.style.maxWidth='100%';const range=postEditorSavedRange&&editor.contains(postEditorSavedRange.startContainer)?postEditorSavedRange:document.createRange();if(!postEditorSavedRange||!editor.contains(range.startContainer)){range.selectNodeContents(editor);range.collapse(false);}range.deleteContents();range.insertNode(img);const after=document.createRange();after.setStartAfter(img);after.collapse(true);const sel=window.getSelection();sel.removeAllRanges();sel.addRange(after);postEditorSavedRange=after.cloneRange();editor.dispatchEvent(new Event('input',{bubbles:true}));});
+ document.getElementById('previewPostBtn').addEventListener('click',showPostPreview);
+ document.getElementById('closePostPreviewBtn').addEventListener('click',()=>document.getElementById('postPreviewDialog').close());
+ document.getElementById('backToPostEditBtn').addEventListener('click',()=>document.getElementById('postPreviewDialog').close());
+ document.querySelectorAll('.editor-toolbar button[data-cmd]').forEach(btn=>btn.addEventListener('click',()=>{editor.focus();document.execCommand(btn.dataset.cmd,false,null);hidden.value=editor.innerHTML;}));
  editor.addEventListener('input',()=>{hidden.value=editor.innerHTML;});
  document.getElementById('postForm').addEventListener('submit',e=>e.preventDefault());
  input.addEventListener('change',()=>{const files=[...input.files];document.getElementById('selectedFiles').textContent=files.length?files.map(f=>`${f.name} (${(f.size/1024/1024).toFixed(2)} MB)`).join(' • '):'Chưa chọn tệp.';});
@@ -535,7 +545,7 @@ function previewImages(files,targetId,emptyText){
 }
 function resetPostForm(){
  document.getElementById('postForm').reset();document.getElementById('editingPostId').value='';document.getElementById('postPublishedExisting').value='';
- document.getElementById('postContentEditor').innerHTML='';document.getElementById('postContent').value='';
+ document.getElementById('postContentEditor').innerHTML='';document.getElementById('postContent').value='';pendingInlinePostImages.forEach((file,url)=>URL.revokeObjectURL(url));pendingInlinePostImages.clear();postEditorSavedRange=null;
  document.getElementById('selectedFiles').textContent='Chưa chọn tệp.';
  document.getElementById('coverPreview').textContent='Chưa chọn ảnh đại diện mới.';
  document.getElementById('galleryPreview').textContent='Chưa chọn ảnh mới.';
@@ -553,15 +563,27 @@ async function uploadPostFile(file,post,kind){
 }
 function sanitizePostHtml(html){
  const doc=new DOMParser().parseFromString(String(html||''),'text/html');
- const allowed=new Set(['P','DIV','BR','STRONG','B','EM','I','U','UL','OL','LI','BLOCKQUOTE','H1','H2','H3','H4','A','SPAN']);
- const walk=node=>{for(const child of [...node.childNodes]){if(child.nodeType===Node.ELEMENT_NODE){if(!allowed.has(child.tagName)){child.replaceWith(...child.childNodes);continue;}const href=child.tagName==='A'?child.getAttribute('href'):null;for(const attr of [...child.attributes])child.removeAttribute(attr.name);if(child.tagName==='A'&&href&&/^(https?:|mailto:)/i.test(href)){child.setAttribute('href',href);child.setAttribute('rel','noopener noreferrer');}walk(child);}else if(child.nodeType!==Node.TEXT_NODE){child.remove();}}};
+ const allowed=new Set(['P','DIV','BR','STRONG','B','EM','I','U','UL','OL','LI','BLOCKQUOTE','H1','H2','H3','H4','A','SPAN','IMG']);
+ const walk=node=>{for(const child of [...node.childNodes]){if(child.nodeType===Node.ELEMENT_NODE){if(!allowed.has(child.tagName)){child.replaceWith(...child.childNodes);continue;}if(child.tagName==='IMG'){const path=child.getAttribute('data-post-image');const pending=child.getAttribute('data-pending-inline-image');const src=child.getAttribute('src')||'';const alt=(child.getAttribute('alt')||'Ảnh minh họa').slice(0,250);for(const attr of [...child.attributes])child.removeAttribute(attr.name);if(path&&/^[a-zA-Z0-9/_., -]+$/.test(path)){child.setAttribute('data-post-image',path);child.setAttribute('alt',alt);}else if(pending==='1'&&/^blob:/i.test(src)){child.setAttribute('data-pending-inline-image','1');child.setAttribute('src',src);child.setAttribute('alt',alt);}else child.remove();continue;}const href=child.tagName==='A'?child.getAttribute('href'):null;for(const attr of [...child.attributes])child.removeAttribute(attr.name);if(child.tagName==='A'&&href&&/^(https?:|mailto:)/i.test(href)){child.setAttribute('href',href);child.setAttribute('rel','noopener noreferrer');}walk(child);}else if(child.nodeType!==Node.TEXT_NODE){child.remove();}}};
  walk(doc.body);return doc.body.innerHTML;
 }
+async function showPostPreview(){
+ const title=document.getElementById('postTitle').value.trim()||'Tiêu đề bài viết';
+ document.getElementById('previewPostTitle').textContent=title;
+ document.getElementById('previewPostSummary').textContent=document.getElementById('postSummary').value.trim();
+ const host=document.getElementById('previewPostContent');host.replaceChildren();
+ const source=sanitizePostHtml(document.getElementById('postContentEditor').innerHTML);
+ const parsed=new DOMParser().parseFromString(source,'text/html');
+ for(const node of [...parsed.body.childNodes])host.append(node.cloneNode(true));
+ host.querySelectorAll('img[data-post-image]').forEach(async img=>{const {data,error}=await client.storage.from('post-attachments').createSignedUrl(img.dataset.postImage,3600);if(!error&&data?.signedUrl)img.src=data.signedUrl;else img.replaceWith(document.createTextNode('[Không tải được ảnh xem trước]'));});
+ document.getElementById('postPreviewDialog').showModal();
+}
+
 async function savePost(nextStatus){
  const statusEl=document.getElementById('postFormStatus');
  const title=document.getElementById('postTitle').value.trim();const summary=document.getElementById('postSummary').value.trim();
  const categoryId=document.getElementById('postCategory').value;
- const editor=document.getElementById('postContentEditor');const content=sanitizePostHtml(editor.innerHTML).trim();document.getElementById('postContent').value=content;
+ const editor=document.getElementById('postContentEditor');let content=sanitizePostHtml(editor.innerHTML).trim();document.getElementById('postContent').value=content;
  const postId=document.getElementById('editingPostId').value;
  const adminMode=currentProfile?.role==='admin';
  const targetOrganizationId=adminMode?document.getElementById('postOrganization').value:currentProfile.organization_id;
@@ -580,6 +602,8 @@ async function savePost(nextStatus){
   let saved;
   if(postId){const update={organization_id:targetOrganizationId,category_id:categoryId,title,summary,content,status:nextStatus,updated_at:new Date().toISOString()};if(nextStatus==='published'&&!document.getElementById('postPublishedExisting').value)update.published_at=new Date().toISOString();const {data,error}=await client.from('posts').update(update).eq('id',postId).select('id,organization_id,created_by,status').single();if(error)throw error;saved=data;}
   else{const slug=`${slugify(title)}-${Date.now().toString().slice(-8)}`;const {data,error}=await client.from('posts').insert({organization_id:targetOrganizationId,category_id:categoryId,title,slug,summary,content,status:nextStatus,created_by:currentUser.id,published_at:nextStatus==='published'?new Date().toISOString():null}).select('id,organization_id,created_by,status').single();if(error)throw error;saved=data;document.getElementById('editingPostId').value=saved.id;}
+  for(const [blobUrl,file] of [...pendingInlinePostImages.entries()]){const imagePath=await uploadPostFile(file,saved,'inline-image');content=content.split(`src="${blobUrl}"`).join(`data-post-image="${imagePath}"`);URL.revokeObjectURL(blobUrl);pendingInlinePostImages.delete(blobUrl);}
+  const contentUpdate=sanitizePostHtml(content);if(contentUpdate!==content){content=contentUpdate;}if(postId||pendingInlinePostImages.size===0){const {error:contentError}=await client.from('posts').update({content,updated_at:new Date().toISOString()}).eq('id',saved.id);if(contentError)throw new Error('Đã tải ảnh nhưng chưa lưu được nội dung bài viết: '+contentError.message);}
   if(cover){const coverPath=await uploadPostFile(cover,saved,'cover');const {error}=await client.from('posts').update({cover_image:coverPath,updated_at:new Date().toISOString()}).eq('id',saved.id);if(error)throw new Error('Đã tải ảnh đại diện nhưng chưa cập nhật được bài viết: '+error.message);}
   for(const file of gallery)await uploadPostFile(file,saved,'gallery');
   for(const file of docs)await uploadPostFile(file,saved,'document');
@@ -621,7 +645,7 @@ async function editPost(id){
  const {data:post,error}=await client.from('posts').select('id,organization_id,category_id,title,summary,content,status,cover_image,published_at').eq('id',id).single();
  if(error){document.getElementById('postFormStatus').textContent='Không mở được bài viết: '+error.message;return;}
  document.getElementById('editingPostId').value=post.id;document.getElementById('postPublishedExisting').value=post.published_at||'';if(currentProfile?.role==='admin'){document.getElementById('postOrganization').value=post.organization_id;document.getElementById('contributorPanel').hidden=false;document.getElementById('adminOrganizationField').hidden=false;document.getElementById('submitPostBtn').textContent=post.status==='published'?'Cập nhật bài viết đã xuất bản':'Xuất bản bài viết';}document.getElementById('postCategory').value=post.category_id||'';document.getElementById('postTitle').value=post.title||'';document.getElementById('postSummary').value=post.summary||'';
- const editor=document.getElementById('postContentEditor');editor.innerHTML=post.content||'';document.getElementById('postContent').value=post.content||'';
+ const editor=document.getElementById('postContentEditor');editor.innerHTML=post.content||'';document.getElementById('postContent').value=post.content||'';editor.querySelectorAll('img[data-post-image]').forEach(async img=>{const {data,error}=await client.storage.from('post-attachments').createSignedUrl(img.dataset.postImage,3600);if(!error&&data?.signedUrl)img.src=data.signedUrl;});
  const {data:attachments,error:attachmentError}=await client.from('post_attachments').select('file_name,file_path,mime_type,file_size').eq('post_id',id).order('created_at',{ascending:true});
  const existing=document.getElementById('existingPostFiles');existing.innerHTML='';
  if(attachmentError){existing.textContent='Không tải được danh sách tệp cũ: '+attachmentError.message;}
