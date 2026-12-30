@@ -2032,11 +2032,15 @@
           // Không đưa các tệp này vào thư viện ảnh cuối bài lần thứ hai.
           const normalizePostImagePath = value => String(value || '').trim().replace(/^\/+/, '').split('?')[0];
           const inlineImagePaths = new Set();
+          let firstInlineImagePath = '';
           try {
             const contentDoc = new DOMParser().parseFromString(String(post.content || ''), 'text/html');
             contentDoc.querySelectorAll('img[data-post-image]').forEach(img => {
               const path = normalizePostImagePath(img.getAttribute('data-post-image'));
-              if (path) inlineImagePaths.add(path);
+              if (path) {
+                inlineImagePaths.add(path);
+                if (!firstInlineImagePath) firstInlineImagePath = path;
+              }
             });
           } catch (parseError) {
             console.warn('Không phân tích được danh sách ảnh chèn trong nội dung:', parseError);
@@ -2066,15 +2070,31 @@
           const coverPath = String(post.cover_image || '').trim();
           if (coverPath && !orderedImages.some(file => file.file_path === coverPath)) {
             if (/^https?:\/\//i.test(coverPath)) {
-              signedImages.unshift({file:{file_name:'Ảnh bìa bài viết'},url:coverPath});
+              signedImages.unshift({file:{file_name:'Ảnh bìa bài viết',file_path:coverPath},url:coverPath});
             } else {
               const {data:coverSigned,error:coverError} = await db.storage.from(BUCKET).createSignedUrl(coverPath,3600);
               if (!coverError && coverSigned?.signedUrl) {
-                signedImages.unshift({file:{file_name:'Ảnh bìa bài viết'},url:coverSigned.signedUrl});
+                signedImages.unshift({file:{file_name:'Ảnh bìa bài viết',file_path:coverPath},url:coverSigned.signedUrl});
                 if (bannerImageUrls.length < 20) bannerImageUrls.push(coverSigned.signedUrl);
               } else {
                 console.warn('Không tạo được URL ảnh bìa:',coverPath,coverError);
               }
+            }
+          }
+
+          // Nếu bài không có ảnh bìa dùng riêng, lấy ảnh đầu tiên được chèn trong nội dung làm ảnh xem trước ở thẻ tin.
+          // Ảnh này vẫn được loại khỏi thư viện ảnh cuối bài để tránh hiển thị lặp.
+          const normalizedCoverPath = normalizePostImagePath(coverPath);
+          const hasUsableCover = !!normalizedCoverPath && signedImages.some(item =>
+            normalizePostImagePath(item.file?.file_path) === normalizedCoverPath
+          );
+          if (!hasUsableCover && firstInlineImagePath) {
+            const {data:inlineThumb,error:inlineThumbError} = await db.storage.from(BUCKET).createSignedUrl(firstInlineImagePath,3600);
+            if (!inlineThumbError && inlineThumb?.signedUrl) {
+              signedImages.unshift({file:{file_name:'Ảnh trong nội dung bài viết',file_path:firstInlineImagePath},url:inlineThumb.signedUrl});
+              if (bannerImageUrls.length < 20) bannerImageUrls.push(inlineThumb.signedUrl);
+            } else {
+              console.warn('Không tạo được ảnh xem trước từ nội dung bài viết:',firstInlineImagePath,inlineThumbError);
             }
           }
 
