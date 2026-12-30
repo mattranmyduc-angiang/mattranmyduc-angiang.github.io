@@ -1946,38 +1946,32 @@
       };
 
       // Chỉ cho phép các thẻ định dạng cơ bản từ trình soạn thảo; loại bỏ thuộc tính nguy hiểm.
-      const renderNewsContent = (container, value) => {
+      const renderNewsContent = async (container, value) => {
         const source = String(value || '').trim();
         if (!source) return;
-        if (!/[<>]/.test(source)) {
-          container.textContent = source;
-          return;
-        }
+        if (!/[<>]/.test(source)) { container.textContent = source; return; }
         const parsed = new DOMParser().parseFromString(source, 'text/html');
-        const allowed = new Set(['P','DIV','BR','STRONG','B','EM','I','U','UL','OL','LI','BLOCKQUOTE','H1','H2','H3','H4','A','SPAN']);
-        const cleanNode = (node) => {
+        const allowed = new Set(['P','DIV','BR','STRONG','B','EM','I','U','UL','OL','LI','BLOCKQUOTE','H1','H2','H3','H4','A','SPAN','IMG']);
+        const cleanNode = async (node) => {
           if (node.nodeType === Node.TEXT_NODE) return document.createTextNode(node.nodeValue || '');
           if (node.nodeType !== Node.ELEMENT_NODE) return document.createDocumentFragment();
           const tag = node.tagName.toUpperCase();
-          if (!allowed.has(tag)) {
-            const fragment = document.createDocumentFragment();
-            [...node.childNodes].forEach(child => fragment.append(cleanNode(child)));
-            return fragment;
+          if (!allowed.has(tag)) { const fragment=document.createDocumentFragment();for(const child of [...node.childNodes])fragment.append(await cleanNode(child));return fragment; }
+          if(tag==='IMG'){
+            const path=node.getAttribute('data-post-image')||'';
+            if(!path||path.length>1000)return document.createDocumentFragment();
+            const {data,error}=await db.storage.from(BUCKET).createSignedUrl(path,3600);
+            if(error||!data?.signedUrl)return document.createDocumentFragment();
+            const img=document.createElement('img');img.src=data.signedUrl;img.alt=(node.getAttribute('alt')||'Ảnh minh họa bài viết').slice(0,250);img.loading='lazy';img.decoding='async';img.style.cssText='display:block;max-width:100%;height:auto;max-height:620px;object-fit:contain;margin:16px auto;border-radius:8px';return img;
           }
           const clean = document.createElement(tag.toLowerCase());
-          if (tag === 'A') {
-            const href = node.getAttribute('href') || '';
-            if (/^(https?:|mailto:)/i.test(href)) {
-              clean.setAttribute('href', href);
-              clean.setAttribute('target', '_blank');
-              clean.setAttribute('rel', 'noopener noreferrer');
-            }
-          }
-          [...node.childNodes].forEach(child => clean.append(cleanNode(child)));
+          if (tag === 'A') { const href=node.getAttribute('href')||'';if(/^(https?:|mailto:)/i.test(href)){clean.setAttribute('href',href);clean.setAttribute('target','_blank');clean.setAttribute('rel','noopener noreferrer');} }
+          for(const child of [...node.childNodes])clean.append(await cleanNode(child));
           return clean;
         };
-        [...parsed.body.childNodes].forEach(node => container.append(cleanNode(node)));
+        for(const node of [...parsed.body.childNodes])container.append(await cleanNode(node));
       };
+
       const plainNewsText = (value) => {
         const parsed = new DOMParser().parseFromString(String(value || ''), 'text/html');
         return (parsed.body.textContent || String(value || '')).replace(/\\s+/g, ' ').trim();
@@ -2115,7 +2109,7 @@
           if (body.length > 0) {
             const fullContent = document.createElement('div');
             fullContent.className = 'news-full';
-            renderNewsContent(fullContent, body);
+            await renderNewsContent(fullContent, body);
             detail.append(fullContent);
           }
 
