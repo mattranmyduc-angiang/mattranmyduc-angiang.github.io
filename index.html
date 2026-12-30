@@ -500,9 +500,7 @@
       background: #f0f2f5;
       aspect-ratio: 4 / 3;
     }
-    .news-thumb { transition: opacity .22s ease-in-out; }
-.news-thumb.news-thumb-changing { opacity: .25; }
-.news-thumb {
+    .news-thumb {
       display: block;
       width: 100%;
       height: 100%;
@@ -2122,24 +2120,10 @@
             thumbLink.append(thumb);
             layout.append(thumbLink);
 
-            // Tự động trình chiếu ảnh của chính bài viết trong khung tin trước khi mở chi tiết.
-            if (previewImages.length > 1) {
-              let previewIndex = 0;
-              const changePreviewImage = () => {
-                previewIndex = (previewIndex + 1) % previewImages.length;
-                thumb.classList.add('news-thumb-changing');
-                window.setTimeout(() => {
-                  const nextImage = previewImages[previewIndex];
-                  thumb.src = nextImage.url;
-                  thumb.alt = nextImage.file.file_name || 'Ảnh minh họa bài viết';
-                  thumbLink.href = nextImage.url;
-                  thumb.classList.remove('news-thumb-changing');
-                }, 220);
-              };
-              const previewTimer = window.setInterval(changePreviewImage, 3500);
-              card._newsPreviewTimer = previewTimer;
-              thumbLink.addEventListener('mouseenter', () => window.clearInterval(previewTimer), {once:true});
-            }
+            // Lưu bộ ảnh xem trước; chỉ khởi chạy trình chiếu cho tin nổi bật ở cột chính.
+            card._newsPreviewImages = previewImages;
+            card._newsThumb = thumb;
+            card._newsThumbLink = thumbLink;
           } else {
             // Luôn giữ chỗ ảnh đồng nhất cho mọi tin; không tự tạo ảnh giả khi bài chưa có ảnh.
             const placeholder = document.createElement('div');
@@ -2267,8 +2251,26 @@
         listColumn.className = 'news-list-column';
 
         if (publishedCards.length) {
-          featureColumn.append(publishedCards[0]);
+          const featuredCard = publishedCards[0];
+          featureColumn.append(featuredCard);
           publishedCards.slice(1).forEach(item => listColumn.append(item));
+
+          // Chỉ trình chiếu ảnh ở khung tin nổi bật (cột chính), không chạy ở các khung tin bên cạnh.
+          // Đổi ảnh trực tiếp, không nhấp nháy/nhạt sáng; nhịp chuyển nhanh và đều hơn.
+          const featuredImages = featuredCard._newsPreviewImages || [];
+          const featuredThumb = featuredCard._newsThumb;
+          const featuredThumbLink = featuredCard._newsThumbLink;
+          if (featuredThumb && featuredThumbLink && featuredImages.length > 1) {
+            let featuredIndex = 0;
+            const changeFeaturedImage = () => {
+              featuredIndex = (featuredIndex + 1) % featuredImages.length;
+              const nextImage = featuredImages[featuredIndex];
+              featuredThumb.src = nextImage.url;
+              featuredThumb.alt = nextImage.file.file_name || 'Ảnh minh họa bài viết';
+              featuredThumbLink.href = nextImage.url;
+            };
+            featuredCard._newsPreviewTimer = window.setInterval(changeFeaturedImage, 2200);
+          }
         } else {
           featureColumn.append(makeText('p','news-no-posts','Chưa có tin bài được duyệt và xuất bản.'));
         }
