@@ -1962,7 +1962,7 @@
             if(!path||path.length>1000)return document.createDocumentFragment();
             const {data,error}=await db.storage.from(BUCKET).createSignedUrl(path,3600);
             if(error||!data?.signedUrl)return document.createDocumentFragment();
-            const img=document.createElement('img');img.src=data.signedUrl;img.alt=(node.getAttribute('alt')||'Ảnh minh họa bài viết').slice(0,250);img.loading='lazy';img.decoding='async';img.style.cssText='display:block;max-width:100%;height:auto;max-height:620px;object-fit:contain;margin:16px auto;border-radius:8px';return img;
+            const img=document.createElement('img');img.src=data.signedUrl;img.alt=(node.getAttribute('alt')||'Ảnh minh họa bài viết').slice(0,250);img.loading='lazy';img.decoding='async';const width=Math.max(10,Math.min(100,Number(node.getAttribute('data-width')||100)));const align=['left','center','right'].includes(node.getAttribute('data-align'))?node.getAttribute('data-align'):'center';const rotation=((Number(node.getAttribute('data-rotation')||0)%360)+360)%360;img.style.cssText=`display:block;width:${width}%;max-width:100%;height:auto;max-height:620px;object-fit:contain;transform:rotate(${rotation}deg);transform-origin:center center;margin:${align==='left'?'16px auto 16px 0':align==='right'?'16px 0 16px auto':'16px auto'};border-radius:8px`;return img;
           }
           const clean = document.createElement(tag.toLowerCase());
           if (tag === 'A') { const href=node.getAttribute('href')||'';if(/^(https?:|mailto:)/i.test(href)){clean.setAttribute('href',href);clean.setAttribute('target','_blank');clean.setAttribute('rel','noopener noreferrer');} }
