@@ -500,7 +500,9 @@
       background: #f0f2f5;
       aspect-ratio: 4 / 3;
     }
-    .news-thumb {
+    .news-thumb { transition: opacity .22s ease-in-out; }
+.news-thumb.news-thumb-changing { opacity: .25; }
+.news-thumb {
       display: block;
       width: 100%;
       height: 100%;
@@ -2088,31 +2090,56 @@
           const hasUsableCover = !!normalizedCoverPath && signedImages.some(item =>
             normalizePostImagePath(item.file?.file_path) === normalizedCoverPath
           );
-          if (!hasUsableCover && firstInlineImagePath) {
-            const {data:inlineThumb,error:inlineThumbError} = await db.storage.from(BUCKET).createSignedUrl(firstInlineImagePath,3600);
-            if (!inlineThumbError && inlineThumb?.signedUrl) {
-              signedImages.unshift({file:{file_name:'Ảnh trong nội dung bài viết',file_path:firstInlineImagePath},url:inlineThumb.signedUrl});
-              if (bannerImageUrls.length < 20) bannerImageUrls.push(inlineThumb.signedUrl);
+          // Tập ảnh dùng riêng cho khung xem trước: ảnh bìa, ảnh trong nội dung và ảnh thư viện.
+          // Không thay đổi danh sách signedImages dùng ở phần nội dung chi tiết/thư viện cuối bài.
+          const previewImages = [...signedImages];
+          const previewPathSet = new Set(previewImages.map(item => normalizePostImagePath(item.file?.file_path)));
+          for (const inlinePath of inlineImagePaths) {
+            if (!inlinePath || previewPathSet.has(normalizePostImagePath(inlinePath))) continue;
+            const {data:inlineSigned,error:inlineError} = await db.storage.from(BUCKET).createSignedUrl(inlinePath,3600);
+            if (!inlineError && inlineSigned?.signedUrl) {
+              previewImages.push({file:{file_name:'Ảnh trong nội dung bài viết',file_path:inlinePath},url:inlineSigned.signedUrl});
+              previewPathSet.add(normalizePostImagePath(inlinePath));
             } else {
-              console.warn('Không tạo được ảnh xem trước từ nội dung bài viết:',firstInlineImagePath,inlineThumbError);
+              console.warn('Không tạo được ảnh xem trước từ nội dung bài viết:',inlinePath,inlineError);
             }
           }
 
           const layout = document.createElement('div');
           layout.className = 'news-card-layout';
-          if (signedImages.length) {
+          if (previewImages.length) {
             const thumbLink = document.createElement('a');
             thumbLink.className = 'news-thumb-link';
-            thumbLink.href = signedImages[0].url;
+            thumbLink.href = previewImages[0].url;
             thumbLink.target = '_blank';
             thumbLink.rel = 'noopener noreferrer';
             const thumb = document.createElement('img');
             thumb.className = 'news-thumb';
-            thumb.src = signedImages[0].url;
-            thumb.alt = signedImages[0].file.file_name || 'Ảnh minh họa bài viết';
+            thumb.src = previewImages[0].url;
+            thumb.alt = previewImages[0].file.file_name || 'Ảnh minh họa bài viết';
             thumb.loading = 'lazy';
+            thumb.decoding = 'async';
             thumbLink.append(thumb);
             layout.append(thumbLink);
+
+            // Tự động trình chiếu ảnh của chính bài viết trong khung tin trước khi mở chi tiết.
+            if (previewImages.length > 1) {
+              let previewIndex = 0;
+              const changePreviewImage = () => {
+                previewIndex = (previewIndex + 1) % previewImages.length;
+                thumb.classList.add('news-thumb-changing');
+                window.setTimeout(() => {
+                  const nextImage = previewImages[previewIndex];
+                  thumb.src = nextImage.url;
+                  thumb.alt = nextImage.file.file_name || 'Ảnh minh họa bài viết';
+                  thumbLink.href = nextImage.url;
+                  thumb.classList.remove('news-thumb-changing');
+                }, 220);
+              };
+              const previewTimer = window.setInterval(changePreviewImage, 3500);
+              card._newsPreviewTimer = previewTimer;
+              thumbLink.addEventListener('mouseenter', () => window.clearInterval(previewTimer), {once:true});
+            }
           } else {
             // Luôn giữ chỗ ảnh đồng nhất cho mọi tin; không tự tạo ảnh giả khi bài chưa có ảnh.
             const placeholder = document.createElement('div');
