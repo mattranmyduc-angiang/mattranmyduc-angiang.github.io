@@ -3760,7 +3760,7 @@ grid-template-columns:
         if (!source) { container.textContent = 'Nội dung bài viết đang được cập nhật.'; return; }
         if (!/[<>]/.test(source)) { const decoded = new DOMParser().parseFromString(source, 'text/html').body.textContent || source; decoded.split(/\n{2,}/).forEach(part => { const cleanPart = part.replace(/\u00a0/g, ' ').trim(); if (cleanPart) container.append(make('p', '', cleanPart)); }); return; }
         const parsed = new DOMParser().parseFromString(source, 'text/html');
-        const allowed = new Set(['P','DIV','BR','STRONG','B','EM','I','U','UL','OL','LI','BLOCKQUOTE','H1','H2','H3','H4','A','SPAN']);
+        const allowed = new Set(['P','DIV','BR','STRONG','B','EM','I','U','UL','OL','LI','BLOCKQUOTE','H1','H2','H3','H4','A','SPAN','IMG']);
         const cleanNode = node => {
           if (node.nodeType === Node.TEXT_NODE) return document.createTextNode(node.nodeValue || '');
           if (node.nodeType !== Node.ELEMENT_NODE) return document.createDocumentFragment();
@@ -3770,6 +3770,29 @@ grid-template-columns:
             [...node.childNodes].forEach(child => fragment.append(cleanNode(child)));
             return fragment;
           }
+          if (tag === 'IMG') {
+            const path = (node.getAttribute('data-post-image') || '').trim();
+            if (!path) return document.createDocumentFragment();
+            const img = document.createElement('img');
+            img.alt = (node.getAttribute('alt') || 'Ảnh minh họa').slice(0,250);
+            const width = Math.max(10, Math.min(100, Number(node.getAttribute('data-width') || 100)));
+            const align = ['left','center','right'].includes(node.getAttribute('data-align')) ? node.getAttribute('data-align') : 'center';
+            const rotation = Number(node.getAttribute('data-rotation') || 0) || 0;
+            img.style.display = 'block'; img.style.width = width + '%'; img.style.maxWidth = '100%'; img.style.height = 'auto';
+            img.style.margin = align === 'left' ? '12px auto 12px 0' : align === 'right' ? '12px 0 12px auto' : '12px auto';
+            img.style.transform = 'rotate(' + rotation + 'deg)';
+            img.style.transformOrigin = 'center center'; img.style.borderRadius = '6px';
+            img.loading = 'lazy';
+            container.querySelectorAll('.article-inline-image').length;
+            img.className = 'article-inline-image';
+            cleanNode._pendingImages = cleanNode._pendingImages || [];
+            cleanNode._pendingImages.push((async () => {
+              const { data, error } = await db.storage.from('post-attachments').createSignedUrl(path, 3600);
+              if (!error && data?.signedUrl) img.src = data.signedUrl;
+              else { img.alt = 'Không tải được ảnh: ' + img.alt; img.classList.add('image-load-error'); }
+            })());
+            return img;
+          }
           const clean = document.createElement(tag.toLowerCase());
           if (tag === 'A') {
             const href = node.getAttribute('href') || '';
@@ -3778,7 +3801,9 @@ grid-template-columns:
           [...node.childNodes].forEach(child => clean.append(cleanNode(child)));
           return clean;
         };
+        cleanNode._pendingImages = [];
         [...parsed.body.childNodes].forEach(node => container.append(cleanNode(node)));
+        Promise.all(cleanNode._pendingImages).catch(error => console.warn('Không tải được ảnh trong bài viết:', error));
       };
       const resolveCoverUrl = async post => {
         const path = String(post.cover_image || '').trim();
@@ -3995,7 +4020,8 @@ grid-template-columns:
       return;
     }
     const parsed = new DOMParser().parseFromString(source,'text/html');
-    const allowed = new Set(['P','DIV','BR','STRONG','B','EM','I','U','UL','OL','LI','BLOCKQUOTE','H1','H2','H3','H4','A','SPAN']);
+    const allowed = new Set(['P','DIV','BR','STRONG','B','EM','I','U','UL','OL','LI','BLOCKQUOTE','H1','H2','H3','H4','A','SPAN','IMG']);
+    const pendingImages = [];
     const cleanNode = node => {
       if (node.nodeType === Node.TEXT_NODE) return document.createTextNode(node.nodeValue || '');
       if (node.nodeType !== Node.ELEMENT_NODE) return document.createDocumentFragment();
@@ -4005,17 +4031,31 @@ grid-template-columns:
         [...node.childNodes].forEach(child => fragment.append(cleanNode(child)));
         return fragment;
       }
+      if (tag === 'IMG') {
+        const path = (node.getAttribute('data-post-image') || '').trim();
+        if (!path) return document.createDocumentFragment();
+        const img = document.createElement('img');
+        img.alt = (node.getAttribute('alt') || 'Ảnh minh họa').slice(0,250);
+        const width = Math.max(10, Math.min(100, Number(node.getAttribute('data-width') || 100)));
+        const align = ['left','center','right'].includes(node.getAttribute('data-align')) ? node.getAttribute('data-align') : 'center';
+        const rotation = Number(node.getAttribute('data-rotation') || 0) || 0;
+        img.style.display = 'block'; img.style.width = width + '%'; img.style.maxWidth = '100%'; img.style.height = 'auto';
+        img.style.margin = align === 'left' ? '12px auto 12px 0' : align === 'right' ? '12px 0 12px auto' : '12px auto';
+        img.style.transform = 'rotate(' + rotation + 'deg)'; img.style.transformOrigin = 'center center'; img.style.borderRadius = '6px';
+        img.loading = 'lazy'; img.className = 'article-inline-image';
+        pendingImages.push((async () => { const {data,error} = await db.storage.from('post-attachments').createSignedUrl(path,3600); if(!error && data?.signedUrl) img.src=data.signedUrl; else { img.alt='Không tải được ảnh: '+img.alt; img.classList.add('image-load-error'); } })());
+        return img;
+      }
       const clean = document.createElement(tag.toLowerCase());
       if (tag === 'A') {
         const href = node.getAttribute('href') || '';
-        if (/^(https?:|mailto:)/i.test(href)) {
-          clean.href = href; clean.target = '_blank'; clean.rel = 'noopener noreferrer';
-        }
+        if (/^(https?:|mailto:)/i.test(href)) { clean.href = href; clean.target = '_blank'; clean.rel = 'noopener noreferrer'; }
       }
       [...node.childNodes].forEach(child => clean.append(cleanNode(child)));
       return clean;
     };
     [...parsed.body.childNodes].forEach(node => container.append(cleanNode(node)));
+    Promise.all(pendingImages).catch(error => console.warn('Không tải được ảnh trong bài viết:',error));
   };
   const dateText = value => {
     if (!value) return '';
