@@ -60,6 +60,10 @@ input[type=color]{height:42px;padding:3px}.range-line{display:grid;grid-template
 .backup-tools h3{margin:0 0 6px;color:#8b1b25;font-size:15px}
 .file-import-label{display:inline-flex;align-items:center;justify-content:center;padding:10px 14px;border-radius:8px;background:#edf1f5;color:#263445;font-weight:700;cursor:pointer}
 .file-import-label:hover{background:#e2e8f0}
+
+.image-backup-tools{margin-top:14px;padding:14px;border:1px solid #dbe2ea;border-radius:10px;background:#fff}
+.image-backup-tools h3{margin:0 0 6px;color:#8b1b25;font-size:15px}
+.image-backup-tools .muted{line-height:1.55}
 </style>
 </head>
 <body>
@@ -236,6 +240,17 @@ input[type=color]{height:42px;padding:3px}.range-line{display:grid;grid-template
     <input id="importThemeJson" type="file" accept=".json,application/json" hidden>
    </div>
    <div class="status" id="jsonBackupStatus" role="status"></div>
+  <div class="image-backup-tools">
+   <h3>Sao lưu ảnh banner và thư viện ảnh hoạt động</h3>
+   <p class="muted">Xuất ảnh gốc kèm thông tin chú thích, thứ tự và trạng thái hiển thị. Khi nhập, ảnh được tải lên Storage bằng đường dẫn mới và bổ sung vào thư viện hiện tại; không tự xóa ảnh đang có.</p>
+   <div class="actions">
+    <button type="button" class="secondary" id="exportImageBackup">↓ Xuất bản sao lưu ảnh JSON</button>
+    <label class="file-import-label" for="importImageBackup">↑ Chọn tệp sao lưu ảnh để phục hồi</label>
+    <input id="importImageBackup" type="file" accept=".json,application/json" hidden>
+   </div>
+   <div class="status" id="imageBackupStatus" role="status"></div>
+   <p class="muted">Bao gồm: ảnh trình chiếu banner (site-banners) và thư viện ảnh hoạt động (site-activity-photos). Không bao gồm ảnh đính kèm bài viết, video hoặc các tài nguyên ở khu vực khác.</p>
+  </div>
   </div>
   <div class="status" id="versionStatus" role="status"></div>
   <div id="themeVersionsList" class="version-list"><p class="muted">Đang tải lịch sử phiên bản...</p></div>
@@ -564,6 +579,156 @@ function say(id,msg,kind=''){const el=$(id);el.textContent=msg;el.className='sta
 function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function preview(){ $('pvHeading').textContent=$('heading').value;$('pvOrg').textContent=$('orgName').value;$('pvSlogan').textContent=$('slogan').value;$('tickerPreview').textContent=$('tickerText').value||tickers.filter(x=>x.is_active).map(x=>x.message).join('　 ★　 ')||'Nội dung chữ chạy sẽ hiển thị tại đây';}
 ['heading','orgName','slogan','tickerText'].forEach(id=>$(id).addEventListener('input',preview));
+
+const IMAGE_BACKUP_FORMAT='myduc-image-assets-backup';
+const IMAGE_BACKUP_SCHEMA=1;
+const IMAGE_BACKUP_MAX_BYTES=120*1024*1024;
+const IMAGE_BACKUP_MAX_FILES=100;
+const IMAGE_BACKUP_TYPES=new Set(['image/jpeg','image/png','image/webp']);
+function imageBackupStatus(message,kind=''){say('imageBackupStatus',message,kind);}
+function bytesToBase64(buffer){
+ const bytes=new Uint8Array(buffer);let binary='';
+ const chunk=0x8000;
+ for(let i=0;i<bytes.length;i+=chunk)binary+=String.fromCharCode(...bytes.subarray(i,Math.min(i+chunk,bytes.length)));
+ return btoa(binary);
+}
+function base64ToBytes(value){
+ const binary=atob(value);const bytes=new Uint8Array(binary.length);
+ for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+ return bytes;
+}
+function safeAssetName(value){
+ return String(value||'image').split('/').pop().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9._-]/g,'-').slice(-100)||'image';
+}
+async function fetchImageRows(){
+ const [bannerResult,activityResult]=await Promise.all([
+  db.from('site_banner_slides').select('storage_path,alt_text,sort_order,is_active').order('sort_order').order('created_at'),
+  db.from('site_activity_photos').select('storage_path,caption,display_order,is_active').order('display_order').order('created_at')
+ ]);
+ if(bannerResult.error)throw new Error('Không đọc được danh sách ảnh banner: '+bannerResult.error.message);
+ if(activityResult.error)throw new Error('Không đọc được thư viện ảnh hoạt động: '+activityResult.error.message);
+ return {banner:bannerResult.data||[],activity:activityResult.data||[]};
+}
+async function packImageAssets(bucket,rows,kind,onProgress){
+ const output=[];let total=0;
+ for(let i=0;i<rows.length;i++){
+  const row=rows[i];
+  const {data,error}=await db.storage.from(bucket).download(row.storage_path);
+  if(error)throw new Error('Không tải được ảnh '+row.storage_path+': '+error.message);
+  const buffer=await data.arrayBuffer();total+=buffer.byteLength;
+  if(total>IMAGE_BACKUP_MAX_BYTES)throw new Error('Tổng dung lượng ảnh vượt quá 120 MB. Hãy chia nhỏ đợt sao lưu.');
+  const mime=data.type||'application/octet-stream';
+  if(!IMAGE_BACKUP_TYPES.has(mime))throw new Error('Ảnh '+row.storage_path+' có định dạng không được hỗ trợ.');
+  output.push({
+   fileName:safeAssetName(row.storage_path),
+   mimeType:mime,
+   base64:bytesToBase64(buffer),
+   metadata:kind==='banner'
+    ?{alt_text:row.alt_text||'',sort_order:Number(row.sort_order)||0,is_active:row.is_active!==false}
+    :{caption:row.caption||'',display_order:Number(row.display_order)||1,is_active:row.is_active!==false}
+  });
+  if(onProgress)onProgress(i+1,rows.length);
+ }
+ return {items:output,totalBytes:total};
+}
+function downloadImageBackupFile(payload){
+ const blob=new Blob([JSON.stringify(payload)],{type:'application/json;charset=utf-8'});
+ const url=URL.createObjectURL(blob);const a=document.createElement('a');
+ a.href=url;a.download='sao-luu-anh-mat-tran-my-duc-'+new Date().toISOString().replace(/[:.]/g,'-')+'.json';
+ document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+$('exportImageBackup').addEventListener('click',async()=>{
+ const button=$('exportImageBackup');button.disabled=true;
+ try{
+  const {data:{user},error:userError}=await db.auth.getUser();
+  if(userError)throw userError;if(!user)throw new Error('Phiên đăng nhập đã hết hạn.');
+  imageBackupStatus('Đang đọc danh sách ảnh trong hai thư viện...');
+  const rows=await fetchImageRows();
+  const count=rows.banner.length+rows.activity.length;
+  if(count>IMAGE_BACKUP_MAX_FILES)throw new Error('Có '+count+' ảnh, vượt giới hạn 100 ảnh mỗi gói sao lưu.');
+  imageBackupStatus('Đang tải ảnh gốc và đóng gói JSON...');
+  const banner=await packImageAssets('site-banners',rows.banner,'banner',(n,total)=>imageBackupStatus('Đang sao lưu ảnh banner '+n+'/'+total+'...'));
+  const activity=await packImageAssets('site-activity-photos',rows.activity,'activity',(n,total)=>imageBackupStatus('Đang sao lưu thư viện ảnh hoạt động '+n+'/'+total+'...'));
+  const payload={
+   format:IMAGE_BACKUP_FORMAT,schemaVersion:IMAGE_BACKUP_SCHEMA,
+   exportedAt:new Date().toISOString(),
+   description:'Bản sao lưu ảnh banner và thư viện ảnh hoạt động Website Mặt trận xã Mỹ Đức.',
+   totals:{banner:banner.items.length,activity:activity.items.length,bytes:banner.totalBytes+activity.totalBytes},
+   banner:banner.items,activity:activity.items
+  };
+  downloadImageBackupFile(payload);
+  imageBackupStatus('Đã xuất bản sao lưu '+count+' ảnh ('+(payload.totals.bytes/1024/1024).toFixed(2)+' MB). Hãy lưu tệp ngoài Supabase.','success');
+ }catch(e){imageBackupStatus('Không xuất được bản sao lưu ảnh: '+e.message,'error');}
+ finally{button.disabled=false;}
+});
+function validateImageBackup(payload){
+ if(!payload||typeof payload!=='object'||Array.isArray(payload))throw new Error('Tệp sao lưu không đúng cấu trúc.');
+ if(payload.format!==IMAGE_BACKUP_FORMAT||payload.schemaVersion!==IMAGE_BACKUP_SCHEMA)throw new Error('Định dạng hoặc phiên bản tệp sao lưu ảnh không được hỗ trợ.');
+ for(const key of ['banner','activity'])if(!Array.isArray(payload[key]))throw new Error('Thiếu danh sách '+key+' trong tệp sao lưu.');
+ const count=payload.banner.length+payload.activity.length;
+ if(count>IMAGE_BACKUP_MAX_FILES)throw new Error('Tệp chứa quá 100 ảnh.');
+ let total=0;
+ for(const [kind,items] of [['banner',payload.banner],['activity',payload.activity]]){
+  for(const item of items){
+   if(!item||typeof item!=='object'||typeof item.base64!=='string'||typeof item.fileName!=='string')throw new Error('Một mục ảnh không đủ dữ liệu.');
+   if(!IMAGE_BACKUP_TYPES.has(item.mimeType))throw new Error('Định dạng ảnh không hợp lệ: '+item.fileName);
+   if(!item.metadata||typeof item.metadata!=='object')throw new Error('Thiếu thông tin mô tả ảnh.');
+   if(kind==='banner'&&(!Number.isFinite(Number(item.metadata.sort_order))))throw new Error('Thứ tự ảnh banner không hợp lệ.');
+   if(kind==='activity'&&(!Number.isFinite(Number(item.metadata.display_order))))throw new Error('Thứ tự thư viện ảnh không hợp lệ.');
+   const estimated=Math.floor(item.base64.length*3/4);total+=estimated;
+   if(estimated>5*1024*1024)throw new Error('Ảnh '+item.fileName+' vượt quá 5 MB.');
+  }
+ }
+ if(total>IMAGE_BACKUP_MAX_BYTES)throw new Error('Tổng dung lượng ảnh vượt quá 120 MB.');
+ return {banner:payload.banner,activity:payload.activity,totalBytes:total};
+}
+async function insertRestoredImage(kind,item,userId,orderOffset){
+ const bucket=kind==='banner'?'site-banners':'site-activity-photos';
+ const bytes=base64ToBytes(item.base64);
+ const ext=item.mimeType==='image/png'?'png':item.mimeType==='image/webp'?'webp':'jpg';
+ const path=userId+'/restore-'+Date.now()+'-'+crypto.randomUUID()+'-'+safeAssetName(item.fileName).replace(/\.[^.]+$/,'')+'.'+ext;
+ const blob=new Blob([bytes],{type:item.mimeType});
+ const {error:uploadError}=await db.storage.from(bucket).upload(path,blob,{upsert:false,contentType:item.mimeType});
+ if(uploadError)throw uploadError;
+ let row=kind==='banner'
+  ?{storage_path:path,alt_text:item.metadata.alt_text||item.fileName,sort_order:orderOffset,is_active:item.metadata.is_active!==false,created_by:userId}
+  :{storage_path:path,caption:item.metadata.caption||null,display_order:orderOffset,is_active:item.metadata.is_active!==false,created_by:userId};
+ const table=kind==='banner'?'site_banner_slides':'site_activity_photos';
+ const {error:insertError}=await db.from(table).insert(row);
+ if(insertError){await db.storage.from(bucket).remove([path]);throw insertError;}
+ return path;
+}
+$('importImageBackup').addEventListener('change',async(event)=>{
+ const input=event.target,file=input.files&&input.files[0];input.value='';if(!file)return;
+ if(file.size>170*1024*1024){imageBackupStatus('Tệp JSON vượt quá 170 MB.','error');return;}
+ if(!confirm('Phục hồi ảnh từ tệp "'+file.name+'"? Ảnh sẽ được bổ sung vào thư viện hiện tại; các ảnh đang có không bị xóa.'))return;
+ const button=$('importImageBackup');button.disabled=true;const completed=[];
+ try{
+  imageBackupStatus('Đang đọc và kiểm tra tệp sao lưu...');
+  let parsed;try{parsed=JSON.parse(await file.text());}catch(_){throw new Error('Tệp không phải JSON hợp lệ.');}
+  const backup=validateImageBackup(parsed);
+  const {data:{user},error:userError}=await db.auth.getUser();
+  if(userError)throw userError;if(!user)throw new Error('Phiên đăng nhập đã hết hạn.');
+  const [bannerCurrent,activityCurrent]=await Promise.all([
+   db.from('site_banner_slides').select('sort_order').order('sort_order',{ascending:false}).limit(1),
+   db.from('site_activity_photos').select('display_order').order('display_order',{ascending:false}).limit(1)
+  ]);
+  if(bannerCurrent.error)throw bannerCurrent.error;if(activityCurrent.error)throw activityCurrent.error;
+  let bannerOrder=(bannerCurrent.data?.[0]?.sort_order??-1)+1;
+  let activityOrder=(activityCurrent.data?.[0]?.display_order??0)+1;
+  const all=[...backup.banner.map(x=>({kind:'banner',item:x,order:bannerOrder++})),...backup.activity.map(x=>({kind:'activity',item:x,order:activityOrder++}))];
+  for(let i=0;i<all.length;i++){
+   const entry=all[i];imageBackupStatus('Đang phục hồi ảnh '+(i+1)+'/'+all.length+'...');
+   const path=await insertRestoredImage(entry.kind,entry.item,user.id,entry.order);
+   completed.push({kind:entry.kind,path});
+  }
+  await loadSlides();
+  imageBackupStatus('Phục hồi thành công '+backup.banner.length+' ảnh banner và '+backup.activity.length+' ảnh hoạt động. Ảnh cũ được giữ nguyên.','success');
+ }catch(e){
+  imageBackupStatus('Phục hồi chưa hoàn tất: '+e.message+(completed.length?' Đã phục hồi thành công '+completed.length+' ảnh trước khi gặp lỗi; các ảnh này vẫn được giữ lại.':'') ,'error');
+ }finally{button.disabled=false;}
+});
+
 async function init(){
  try{
   const {data:{user},error:authError}=await db.auth.getUser();
