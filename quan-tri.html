@@ -612,8 +612,8 @@ function setupContributor(adminMode=false){
   img.remove();selectPostImage(null);editor.dispatchEvent(new Event('input',{bubbles:true}));
  });
  document.getElementById('previewPostBtn').addEventListener('click',showPostPreview);
- document.getElementById('closePostPreviewBtn').addEventListener('click',()=>document.getElementById('postPreviewDialog').close());
- document.getElementById('backToPostEditBtn').addEventListener('click',()=>document.getElementById('postPreviewDialog').close());
+ document.getElementById('closePostPreviewBtn').addEventListener('click',()=>{const d=document.getElementById('postPreviewDialog');if(typeof d.close==='function'&&d.open)d.close();else{d.removeAttribute('open');d.style.display='none';}});
+ document.getElementById('backToPostEditBtn').addEventListener('click',()=>{const d=document.getElementById('postPreviewDialog');if(typeof d.close==='function'&&d.open)d.close();else{d.removeAttribute('open');d.style.display='none';}});
  document.querySelectorAll('.editor-toolbar button[data-cmd]').forEach(btn=>btn.addEventListener('click',()=>{editor.focus();document.execCommand(btn.dataset.cmd,false,null);hidden.value=editor.innerHTML;}));
  editor.addEventListener('input',()=>{hidden.value=editor.innerHTML;});
  document.getElementById('postForm').addEventListener('submit',e=>e.preventDefault());
@@ -1052,6 +1052,15 @@ function setupEditor(){
  document.getElementById('refreshReviewBtn').addEventListener('click',loadReviewQueue);
  document.getElementById('reviewStatusFilter').addEventListener('change',loadReviewQueue);
  document.getElementById('reviewQueue').addEventListener('click',async event=>{
+  const previewButton=event.target.closest('button[data-preview-post]');
+  if(previewButton){
+   event.preventDefault();
+   previewButton.disabled=true;
+   try{await previewReviewPost(previewButton.dataset.previewPost);}
+   catch(error){console.error('Lỗi xem trước bài viết:',error);alert('Không mở được bản xem trước: '+(error.message||error));}
+   finally{previewButton.disabled=false;}
+   return;
+  }
   const button=event.target.closest('button[data-review-action]');
   if(!button)return;
   const postId=button.dataset.postId;
@@ -1099,7 +1108,7 @@ async function loadReviewQueue(){
    }
   }else{filesHost.textContent='Bài viết chưa có tệp đính kèm.';}
   const previewActions=document.createElement('div');previewActions.className='actions';previewActions.style.marginTop='12px';
-  const previewButton=document.createElement('button');previewButton.type='button';previewButton.className='btn secondary';previewButton.textContent='◉ Xem trước bài viết';previewButton.addEventListener('click',()=>previewReviewPost(post.id));previewActions.append(previewButton);card.append(previewActions);
+  const previewButton=document.createElement('button');previewButton.type='button';previewButton.className='btn secondary';previewButton.textContent='◉ Xem trước bài viết';previewButton.dataset.previewPost=post.id;previewActions.append(previewButton);card.append(previewActions);
   if(['pending','revision_required'].includes(post.status)){
    const actions=document.createElement('div');actions.className='actions';actions.style.marginTop='12px';
    for(const [value,label,cls] of [['approved','Duyệt bài','btn'],['revision_required','Yêu cầu chỉnh sửa','btn secondary'],['rejected','Từ chối','btn danger']]){
@@ -1125,8 +1134,13 @@ async function previewReviewPost(postId){
  const contentHost=document.getElementById('previewPostContent');
  const filesHost=document.getElementById('previewPostAttachments');
  titleEl.textContent='Đang tải bài viết...';summaryEl.textContent='';metaEl.textContent='';coverHost.replaceChildren();contentHost.replaceChildren();filesHost.textContent='Đang tải tài liệu đính kèm...';
- dialog.showModal();
  try{
+  if(typeof dialog.showModal==='function'){
+   if(!dialog.open)dialog.showModal();
+  }else{
+   dialog.setAttribute('open','');
+   dialog.style.display='block';
+  }
   const {data:post,error}=await client.from('posts').select('id,organization_id,title,summary,content,status,cover_image,created_at,category_id').eq('id',postId).single();
   if(error)throw error;
   const orgName=organizations.find(o=>o.id===post.organization_id)?.name||'Đơn vị chưa xác định';
