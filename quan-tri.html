@@ -572,7 +572,42 @@ function setupContributor(adminMode=false){
  document.getElementById('alignPostImageLeftBtn').addEventListener('click',()=>updateSelectedPostImage(img=>img.dataset.align='left'));
  document.getElementById('alignPostImageCenterBtn').addEventListener('click',()=>updateSelectedPostImage(img=>img.dataset.align='center'));
  document.getElementById('alignPostImageRightBtn').addEventListener('click',()=>updateSelectedPostImage(img=>img.dataset.align='right'));
- document.getElementById('deletePostImageBtn').addEventListener('click',()=>{if(editorContainsSelectedImage()){if(selectedPostImage.dataset.pendingInlineImage==='1'){const u=selectedPostImage.getAttribute('src');pendingInlinePostImages.delete(u);URL.revokeObjectURL(u);}selectedPostImage.remove();selectPostImage(null);editor.dispatchEvent(new Event('input',{bubbles:true}));}});
+ document.getElementById('deletePostImageBtn').addEventListener('click',async()=>{
+  if(!editorContainsSelectedImage())return;
+  const img=selectedPostImage;
+  const blobUrl=img.getAttribute('src')||'';
+  const oldPath=img.getAttribute('data-post-image')||'';
+  if(img.dataset.pendingInlineImage==='1'){
+   pendingInlinePostImages.delete(blobUrl);if(blobUrl.startsWith('blob:'))URL.revokeObjectURL(blobUrl);
+   img.remove();selectPostImage(null);editor.dispatchEvent(new Event('input',{bubbles:true}));return;
+  }
+  const postId=document.getElementById('editingPostId').value;
+  if(oldPath&&postId){
+   if(!confirm('Xóa ảnh này khỏi nội dung bài viết và kho lưu trữ?'))return;
+   const status=document.getElementById('postFormStatus');
+   status.textContent='Đang xóa ảnh khỏi nội dung và cơ sở dữ liệu...';
+   try{
+    const {data:rows,error:readError}=await client.from('post_attachments').select('id,file_path').eq('post_id',postId).eq('file_path',oldPath);
+    if(readError)throw readError;
+    if(!rows?.length)throw new Error('Không tìm thấy bản ghi ảnh trong post_attachments. Ảnh chưa được xóa khỏi Storage.');
+    const {data:deleted,error:deleteError}=await client.from('post_attachments').delete().eq('post_id',postId).eq('file_path',oldPath).select('id');
+    if(deleteError)throw deleteError;
+    if(!deleted?.length)throw new Error('Supabase không xác nhận xóa bản ghi. Hãy kiểm tra chính sách DELETE/RLS của post_attachments.');
+    const {error:storageError}=await client.storage.from('post-attachments').remove([oldPath]);
+    if(storageError)throw storageError;
+    img.remove();selectPostImage(null);editor.dispatchEvent(new Event('input',{bubbles:true}));
+    const clean=sanitizePostHtml(editor.innerHTML).trim();
+    const {error:contentError}=await client.from('posts').update({content:clean,updated_at:new Date().toISOString()}).eq('id',postId);
+    if(contentError)throw contentError;
+    document.getElementById('postContent').value=clean;
+    status.textContent='Đã xóa ảnh khỏi nội dung, danh sách tệp và kho lưu trữ.';
+    const {data:post}=await client.from('posts').select('id,organization_id,category_id,title,summary,content,status,cover_image,published_at').eq('id',postId).single();
+    if(post)await editPost(postId);
+   }catch(error){console.error(error);status.textContent='Không xóa được ảnh: '+(error.message||'Lỗi không xác định');}
+   return;
+  }
+  img.remove();selectPostImage(null);editor.dispatchEvent(new Event('input',{bubbles:true}));
+ });
  document.getElementById('previewPostBtn').addEventListener('click',showPostPreview);
  document.getElementById('closePostPreviewBtn').addEventListener('click',()=>document.getElementById('postPreviewDialog').close());
  document.getElementById('backToPostEditBtn').addEventListener('click',()=>document.getElementById('postPreviewDialog').close());
@@ -595,6 +630,7 @@ function previewImages(files,targetId,emptyText){
  host.append(grid);
 }
 function resetPostForm(){
+ for(const blobUrl of pendingInlinePostImages.keys()){if(String(blobUrl).startsWith('blob:'))URL.revokeObjectURL(blobUrl);}pendingInlinePostImages.clear();
  document.getElementById('postForm').reset();document.getElementById('editingPostId').value='';document.getElementById('postPublishedExisting').value='';stagedAttachmentDeletes.clear();stagedAttachmentReplacements.clear();stagedCoverDelete=false;
  document.getElementById('postContentEditor').innerHTML='';document.getElementById('postContent').value='';pendingInlinePostImages.forEach((file,url)=>URL.revokeObjectURL(url));pendingInlinePostImages.clear();postEditorSavedRange=null;
  document.getElementById('selectedFiles').textContent='Chưa chọn tệp.';
@@ -656,8 +692,21 @@ async function savePost(nextStatus){
   let saved;
   if(postId){const update={organization_id:targetOrganizationId,category_id:categoryId,title,summary,content,status:nextStatus,updated_at:new Date().toISOString()};if(nextStatus==='published'&&!document.getElementById('postPublishedExisting').value)update.published_at=new Date().toISOString();const {data,error}=await client.from('posts').update(update).eq('id',postId).select('id,organization_id,created_by,status').single();if(error)throw error;saved=data;}
   else{const slug=`${slugify(title)}-${Date.now().toString().slice(-8)}`;const {data,error}=await client.from('posts').insert({organization_id:targetOrganizationId,category_id:categoryId,title,slug,summary,content,status:nextStatus,created_by:currentUser.id,published_at:nextStatus==='published'?new Date().toISOString():null}).select('id,organization_id,created_by,status').single();if(error)throw error;saved=data;document.getElementById('editingPostId').value=saved.id;}
-  for(const [blobUrl,file] of [...pendingInlinePostImages.entries()]){const imagePath=await uploadPostFile(file,saved,'inline-image');content=content.split(`src="${blobUrl}"`).join(`data-post-image="${imagePath}"`);URL.revokeObjectURL(blobUrl);pendingInlinePostImages.delete(blobUrl);}
-  const contentUpdate=sanitizePostHtml(content);if(contentUpdate!==content){content=contentUpdate;}if(postId||pendingInlinePostImages.size===0){const {error:contentError}=await client.from('posts').update({content,updated_at:new Date().toISOString()}).eq('id',saved.id);if(contentError)throw new Error('Đã tải ảnh nhưng chưa lưu được nội dung bài viết: '+contentError.message);}
+  for(const [blobUrl,file] of [...pendingInlinePostImages.entries()]){
+   const imagePath=await uploadPostFile(file,saved,'inline-image');
+   // Cập nhật trực tiếp node ảnh trong trình soạn thảo. Nếu chỉ sửa chuỗi HTML
+   // tạm thời, đoạn đồng bộ cuối hàm có thể ghi đè lại URL blob đã hết hạn.
+   editor.querySelectorAll('img[data-pending-inline-image="1"]').forEach(img=>{
+    if((img.getAttribute('src')||'')===blobUrl){
+     img.removeAttribute('src');img.removeAttribute('data-pending-inline-image');
+     img.setAttribute('data-post-image',imagePath);
+    }
+   });
+   URL.revokeObjectURL(blobUrl);pendingInlinePostImages.delete(blobUrl);
+  }
+  content=sanitizePostHtml(editor.innerHTML).trim();
+  document.getElementById('postContent').value=content;
+  {const {error:contentError}=await client.from('posts').update({content,updated_at:new Date().toISOString()}).eq('id',saved.id);if(contentError)throw new Error('Đã tải ảnh nhưng chưa lưu được nội dung bài viết: '+contentError.message);}
   if(cover){const oldCoverPath=(window.currentEditingCoverPath||'');const coverPath=await uploadPostFile(cover,saved,'cover');const {error}=await client.from('posts').update({cover_image:coverPath,updated_at:new Date().toISOString()}).eq('id',saved.id);if(error)throw new Error('Đã tải ảnh đại diện nhưng chưa cập nhật được bài viết: '+error.message);if(oldCoverPath&&oldCoverPath!==coverPath){const {error:oldCoverDeleteError}=await client.storage.from('post-attachments').remove([oldCoverPath]);if(oldCoverDeleteError)console.warn('Không xóa được ảnh đại diện cũ:',oldCoverDeleteError);}}
   for(const file of gallery)await uploadPostFile(file,saved,'gallery');
   for(const file of docs)await uploadPostFile(file,saved,'document');
