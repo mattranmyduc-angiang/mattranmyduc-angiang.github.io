@@ -1536,7 +1536,13 @@
       .organization-post-grid { grid-template-columns:1fr; }
     }
 
-  </style>
+  
+    .category-article-gallery{margin:22px 0 18px;padding-top:16px;border-top:1px solid #e7e9ed}
+    .category-article-gallery h2{font-size:18px;color:#a00000;margin:0 0 12px}
+    .category-article-gallery-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .category-article-gallery-grid img{display:block;width:100%;height:auto;max-height:420px;object-fit:contain;border-radius:7px;background:#f6f6f6}
+    @media(max-width:600px){.category-article-gallery-grid{grid-template-columns:1fr}}
+</style>
 </head>
 <body id="top">
   <div class="topline"><span class="topline-text">Ủy ban Mặt trận Tổ quốc Việt Nam xã Mỹ Đức, tỉnh An Giang - Địa chỉ: ấp Khánh Phát, xã Mỹ Đức, tỉnh An Giang.</span></div>
@@ -2041,7 +2047,7 @@
           } catch (parseError) {
             console.warn('Không phân tích được danh sách ảnh chèn trong nội dung:', parseError);
           }
-          const images = files.filter(f => String(f.mime_type || '').startsWith('image/') && !inlineImagePaths.has(normalizePostImagePath(f.file_path)));
+          const images = files.filter(f => String(f.mime_type || '').startsWith('image/') && !inlineImagePaths.has(normalizePostImagePath(f.file_path)) && (!String(f.file_path||'').includes('/inline-images/')));
           const docs = files.filter(f => !String(f.mime_type || '').startsWith('image/'));
 
           // Ưu tiên ảnh được lưu trong posts.cover_image; các ảnh còn lại là thư viện.
@@ -2078,32 +2084,7 @@
             }
           }
 
-          // Bổ sung cả ảnh được chèn trực tiếp trong nội dung bài viết vào danh sách trình chiếu.
-          // Trước đây các ảnh này bị loại khỏi thư viện tệp để tránh lặp ở cuối bài,
-          // nhưng cũng khiến bài chỉ có ảnh chèn trong nội dung không đủ ảnh để trình chiếu.
-          try {
-            const inlineDoc = new DOMParser().parseFromString(String(post.content || ''), 'text/html');
-            const knownImagePaths = new Set(signedImages.map(item =>
-              normalizePostImagePath(item.file?.file_path || '')
-            ).filter(Boolean));
-            for (const imgNode of inlineDoc.querySelectorAll('img[data-post-image]')) {
-              const imagePath = String(imgNode.getAttribute('data-post-image') || '').trim();
-              const normalizedPath = normalizePostImagePath(imagePath);
-              if (!normalizedPath || knownImagePaths.has(normalizedPath)) continue;
-              const {data:inlineSigned,error:inlineError} = await db.storage.from(BUCKET).createSignedUrl(imagePath,3600);
-              if (!inlineError && inlineSigned?.signedUrl) {
-                signedImages.push({
-                  file: { file_name: imgNode.getAttribute('alt') || 'Ảnh trong nội dung bài viết', file_path: imagePath },
-                  url: inlineSigned.signedUrl
-                });
-                knownImagePaths.add(normalizedPath);
-              } else {
-                console.warn('Không tạo được URL ảnh chèn trong nội dung:', imagePath, inlineError);
-              }
-            }
-          } catch (inlineImageError) {
-            console.warn('Không nạp được ảnh chèn trong nội dung để trình chiếu:', inlineImageError);
-          }
+          // Ảnh chèn trong nội dung chỉ hiển thị tại vị trí biên tập viên đặt trong bài; không đưa vào thư viện/thumbnail cuối bài.
 
           const layout = document.createElement('div');
           layout.className = 'news-card-layout';
@@ -3851,6 +3832,7 @@ grid-template-columns:
             if (!path) return document.createDocumentFragment();
             const img = document.createElement('img');
             img.alt = (node.getAttribute('alt') || 'Ảnh minh họa').slice(0,250);
+            img.setAttribute('data-post-image',path);
             const width = Math.max(10, Math.min(100, Number(node.getAttribute('data-width') || 100)));
             const align = ['left','center','right'].includes(node.getAttribute('data-align')) ? node.getAttribute('data-align') : 'center';
             const rotation = Number(node.getAttribute('data-rotation') || 0) || 0;
@@ -3904,6 +3886,24 @@ grid-template-columns:
         const coverUrl = await resolveCoverUrl(post);
         if (coverUrl) { articleCover.src = coverUrl; articleCover.hidden = false; }
         renderSafeContent(articleBody, post.content || post.summary || '');
+        // Thư viện ảnh là khu vực độc lập ở cuối bài; không lấy ảnh chèn trong nội dung.
+        const oldGallery=articlePage.querySelector('.category-article-gallery');
+        if(oldGallery)oldGallery.remove();
+        try{
+          const {data:articleFiles,error:articleFilesError}=await db.from('post_attachments').select('file_name,file_path,mime_type').eq('post_id',post.id).order('created_at',{ascending:true});
+          if(articleFilesError)throw articleFilesError;
+          const normalizeGalleryPath=value=>String(value||'').trim().replace(/^\/+/, '').split('?')[0];
+          const inlinePaths=new Set([...articleBody.querySelectorAll('img[data-post-image]')].map(img=>normalizeGalleryPath(img.getAttribute('data-post-image'))));
+          const coverGalleryPath=normalizeGalleryPath(post.cover_image);
+          const galleryFiles=(articleFiles||[]).filter(file=>String(file.mime_type||'').startsWith('image/')&&!inlinePaths.has(normalizeGalleryPath(file.file_path))&&normalizeGalleryPath(file.file_path)!==coverGalleryPath&&!String(file.file_path||'').includes('/inline-images/'));
+          if(galleryFiles.length){
+            const gallerySection=make('section','category-article-gallery');
+            gallerySection.append(make('h2','','HÌNH ẢNH THƯ VIỆN'));
+            const galleryGrid=make('div','category-article-gallery-grid');
+            for(const file of galleryFiles){const url=await db.storage.from(BUCKET).createSignedUrl(file.file_path,3600);if(!url.error&&url.data?.signedUrl){const img=make('img','',null);img.src=url.data.signedUrl;img.alt=file.file_name||'Ảnh thư viện bài viết';img.loading='lazy';galleryGrid.append(img);}}
+            if(galleryGrid.children.length){gallerySection.append(galleryGrid);articleBody.after(gallerySection);}
+          }
+        }catch(galleryError){console.warn('Không tải được thư viện ảnh bài viết:',galleryError);}
         relatedList.replaceChildren();
         const otherPosts = allPublishedPosts.filter(item => item.id !== post.id).slice(0, 8);
         if (!otherPosts.length) relatedList.append(make('p', 'category-empty', 'Chưa có bài viết khác.'));
@@ -4112,6 +4112,7 @@ grid-template-columns:
         if (!path) return document.createDocumentFragment();
         const img = document.createElement('img');
         img.alt = (node.getAttribute('alt') || 'Ảnh minh họa').slice(0,250);
+        img.setAttribute('data-post-image',path);
         const width = Math.max(10, Math.min(100, Number(node.getAttribute('data-width') || 100)));
         const align = ['left','center','right'].includes(node.getAttribute('data-align')) ? node.getAttribute('data-align') : 'center';
         const rotation = Number(node.getAttribute('data-rotation') || 0) || 0;
@@ -4306,9 +4307,10 @@ grid-template-columns:
       const normalizePath = value => String(value || '').trim().replace(/^\/+/, '').split('?')[0];
       const coverPath = normalizePath(post.cover_image);
       const seenPaths = new Set();
+      const inlineContentPaths=new Set([...article.querySelectorAll('.organization-article-content img.article-inline-image')].map(img=>normalizePath(img.getAttribute('data-post-image')||'')));
       const extraFiles = (files || []).filter(file => {
         const path = normalizePath(file.file_path);
-        if (!path || seenPaths.has(path) || (coverPath && path === coverPath)) return false;
+        if (!path || seenPaths.has(path) || (coverPath && path === coverPath) || inlineContentPaths.has(path) || path.includes('/inline-images/')) return false;
         seenPaths.add(path);
         return true;
       });
