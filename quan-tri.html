@@ -662,7 +662,11 @@ async function savePost(nextStatus){
   // Thay ảnh đính kèm: tải ảnh mới và lưu metadata trước, sau đó mới gỡ ảnh cũ.
   for(const [oldPath,newFile] of [...stagedAttachmentReplacements.entries()]){
    if(stagedAttachmentDeletes.has(oldPath))continue;
-   await uploadPostFile(newFile,saved,'gallery-replacement');
+   const replacementPath=await uploadPostFile(newFile,saved,'gallery-replacement');
+   // Đồng bộ ảnh được thay thế nếu cùng tệp đang được chèn trong nội dung bài viết.
+   editor.querySelectorAll('img[data-post-image]').forEach(inlineImg=>{
+    if(inlineImg.dataset.postImage===oldPath)inlineImg.dataset.postImage=replacementPath;
+   });
    const {data:oldRows,error:oldReadError}=await client.from('post_attachments').select('id,file_path').eq('post_id',saved.id).eq('file_path',oldPath);
    if(oldReadError)throw oldReadError;
    if(!oldRows?.length)throw new Error('Không tìm thấy bản ghi ảnh cũ trong danh sách đính kèm; ảnh cũ chưa được gỡ.');
@@ -672,6 +676,13 @@ async function savePost(nextStatus){
    const {data:removedFiles,error:deleteStorageError}=await client.storage.from('post-attachments').remove([oldPath]);
    if(deleteStorageError)throw new Error('Đã thay ảnh mới nhưng chưa xóa được tệp ảnh cũ trong Storage: '+deleteStorageError.message);
    if(!removedFiles?.length)console.warn('Storage không trả về tệp đã xóa cho đường dẫn:',oldPath);
+  }
+  // Lưu lại nội dung sau khi đồng bộ đường dẫn ảnh thay thế.
+  const synchronizedContent=sanitizePostHtml(editor.innerHTML);
+  if(synchronizedContent!==content){
+   const {error:syncContentError}=await client.from('posts').update({content:synchronizedContent,updated_at:new Date().toISOString()}).eq('id',saved.id);
+   if(syncContentError)throw new Error('Đã thay ảnh nhưng chưa đồng bộ được nội dung bài viết: '+syncContentError.message);
+   content=synchronizedContent;
   }
   // Xóa ảnh đính kèm được đánh dấu; không tác động đến các tệp chưa chọn xóa.
   for(const [oldPath,oldId] of [...stagedAttachmentDeletes.entries()]){
@@ -752,7 +763,11 @@ async function editPost(id){
    else{const note=document.createElement('span');note.textContent='Không tạo được liên kết: '+(urlError?.message||'Không có URL');li.append(note);}
    if(String(file.mime_type||'').startsWith('image/')){
     const controls=document.createElement('div');controls.className='existing-file-actions';
-    const remove=document.createElement('button');remove.type='button';remove.className='btn danger';remove.textContent='Xóa ảnh';remove.addEventListener('click',()=>{if(!confirm(`Đánh dấu xóa ảnh “${file.file_name}”? Ảnh chỉ bị xóa sau khi lưu cập nhật.`))return;stagedAttachmentDeletes.set(file.file_path,file.id);stagedAttachmentReplacements.delete(file.file_path);li.style.opacity='.4';remove.disabled=true;document.getElementById('postFormStatus').textContent='Ảnh đã được đánh dấu xóa; nhấn cập nhật để xác nhận.';});
+    const remove=document.createElement('button');remove.type='button';remove.className='btn danger';remove.textContent='Xóa ảnh';remove.addEventListener('click',()=>{if(!confirm(`Đánh dấu xóa ảnh “${file.file_name}”? Ảnh chỉ bị xóa sau khi lưu cập nhật.`))return;stagedAttachmentDeletes.set(file.file_path,file.id);stagedAttachmentReplacements.delete(file.file_path);
+    // Nếu tệp này đồng thời được chèn trong nội dung bài viết, gỡ luôn ảnh trong trình soạn thảo.
+    editor.querySelectorAll('img[data-post-image]').forEach(inlineImg=>{if(inlineImg.dataset.postImage===file.file_path)inlineImg.remove();});
+    editor.dispatchEvent(new Event('input',{bubbles:true}));
+    li.style.opacity='.4';remove.disabled=true;document.getElementById('postFormStatus').textContent='Ảnh đã được đánh dấu xóa khỏi tệp đính kèm và nội dung bài viết (nếu có); nhấn cập nhật để xác nhận.';});
     const replace=document.createElement('label');replace.className='btn secondary';replace.textContent='Thay ảnh';const picker=document.createElement('input');picker.type='file';picker.accept='image/jpeg,image/png,image/webp';picker.hidden=true;picker.addEventListener('change',()=>{const f=picker.files?.[0];if(!f)return;if(!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>5*1024*1024){alert('Ảnh thay thế phải là JPG, PNG hoặc WebP và không quá 5 MB.');picker.value='';return;}stagedAttachmentDeletes.delete(file.file_path);stagedAttachmentReplacements.set(file.file_path,f);li.style.opacity='.65';document.getElementById('postFormStatus').textContent=`Đã chọn ảnh thay thế cho ${file.file_name}. Nhấn cập nhật để lưu.`;});replace.append(picker);controls.append(remove,replace);li.append(controls);
    }
    list.append(li);
