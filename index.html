@@ -3886,24 +3886,52 @@ grid-template-columns:
         const coverUrl = await resolveCoverUrl(post);
         if (coverUrl) { articleCover.src = coverUrl; articleCover.hidden = false; }
         renderSafeContent(articleBody, post.content || post.summary || '');
-        // Thư viện ảnh là khu vực độc lập ở cuối bài; không lấy ảnh chèn trong nội dung.
+        // Bộ ảnh cuối bài tổng hợp độc lập cả hai nguồn:
+        // (1) ảnh được chèn trực tiếp trong nội dung; (2) ảnh tải lên Thư viện ảnh.
+        // Nếu chỉ có một nguồn thì hiển thị nguồn đó; nếu có cả hai thì hiển thị toàn bộ,
+        // đồng thời loại trùng theo đường dẫn và không lấy ảnh đại diện làm ảnh thư viện.
         const oldGallery=articlePage.querySelector('.category-article-gallery');
         if(oldGallery)oldGallery.remove();
         try{
           const {data:articleFiles,error:articleFilesError}=await db.from('post_attachments').select('file_name,file_path,mime_type').eq('post_id',post.id).order('created_at',{ascending:true});
           if(articleFilesError)throw articleFilesError;
           const normalizeGalleryPath=value=>String(value||'').trim().replace(/^\/+/, '').split('?')[0];
-          const inlinePaths=new Set([...articleBody.querySelectorAll('img[data-post-image]')].map(img=>normalizeGalleryPath(img.getAttribute('data-post-image'))));
           const coverGalleryPath=normalizeGalleryPath(post.cover_image);
-          const galleryFiles=(articleFiles||[]).filter(file=>String(file.mime_type||'').startsWith('image/')&&!inlinePaths.has(normalizeGalleryPath(file.file_path))&&normalizeGalleryPath(file.file_path)!==coverGalleryPath&&!String(file.file_path||'').includes('/inline-images/'));
-          if(galleryFiles.length){
+          const combinedImages=[];
+          const seenGalleryPaths=new Set();
+
+          // Nguồn 1: ảnh có data-post-image trong HTML nội dung bài viết.
+          for(const inlineImg of articleBody.querySelectorAll('img[data-post-image]')){
+            const path=normalizeGalleryPath(inlineImg.getAttribute('data-post-image'));
+            if(!path||path===coverGalleryPath||seenGalleryPaths.has(path))continue;
+            seenGalleryPaths.add(path);
+            combinedImages.push({file_name:inlineImg.getAttribute('alt')||'Ảnh chèn trong nội dung',file_path:path,source:'inline'});
+          }
+
+          // Nguồn 2: ảnh tải lên mục Thư viện ảnh (không lấy lại ảnh inline đã thêm ở trên).
+          for(const file of articleFiles||[]){
+            const path=normalizeGalleryPath(file.file_path);
+            if(!String(file.mime_type||'').startsWith('image/')||!path||path===coverGalleryPath||seenGalleryPaths.has(path))continue;
+            if(String(file.file_path||'').includes('/inline-images/'))continue;
+            seenGalleryPaths.add(path);
+            combinedImages.push({file_name:file.file_name||'Ảnh thư viện bài viết',file_path:path,source:'gallery'});
+          }
+
+          if(combinedImages.length){
             const gallerySection=make('section','category-article-gallery');
-            gallerySection.append(make('h2','','HÌNH ẢNH THƯ VIỆN'));
+            gallerySection.append(make('h2','','HÌNH ẢNH BÀI VIẾT'));
             const galleryGrid=make('div','category-article-gallery-grid');
-            for(const file of galleryFiles){const url=await db.storage.from(BUCKET).createSignedUrl(file.file_path,3600);if(!url.error&&url.data?.signedUrl){const img=make('img','',null);img.src=url.data.signedUrl;img.alt=file.file_name||'Ảnh thư viện bài viết';img.loading='lazy';galleryGrid.append(img);}}
+            for(const file of combinedImages){
+              const {data:url,error}=await db.storage.from(BUCKET).createSignedUrl(file.file_path,3600);
+              if(!url?.signedUrl||error){console.warn('Không tạo được URL ảnh trong bộ ảnh bài viết:',file.file_name,error);continue;}
+              const img=make('img','',null);
+              img.src=url.signedUrl;img.alt=file.file_name;img.loading='lazy';img.decoding='async';
+              img.dataset.imageSource=file.source;
+              galleryGrid.append(img);
+            }
             if(galleryGrid.children.length){gallerySection.append(galleryGrid);articleBody.after(gallerySection);}
           }
-        }catch(galleryError){console.warn('Không tải được thư viện ảnh bài viết:',galleryError);}
+        }catch(galleryError){console.warn('Không tải được bộ ảnh bài viết:',galleryError);}
         relatedList.replaceChildren();
         const otherPosts = allPublishedPosts.filter(item => item.id !== post.id).slice(0, 8);
         if (!otherPosts.length) relatedList.append(make('p', 'category-empty', 'Chưa có bài viết khác.'));
