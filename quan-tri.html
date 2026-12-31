@@ -1125,44 +1125,38 @@ function reviewContentExcerpt(html){
  const text=(doc.body.textContent||'').replace(/\u00a0/g,' ').replace(/[\t\r\n ]+/g,' ').trim();
  return text.length>420?text.slice(0,420)+'…':(text||'Nội dung bài viết có định dạng hoặc hình ảnh. Nhấn “Xem trước bài viết” để xem đầy đủ.');
 }
+function ensureReviewPreviewDialog(){
+ let dialog=document.getElementById('reviewPostPreviewDialog');
+ if(dialog) return dialog;
+ dialog=document.createElement('dialog');
+ dialog.id='reviewPostPreviewDialog'; dialog.className='post-preview-dialog';
+ dialog.setAttribute('aria-labelledby','reviewPreviewPostTitle');
+ dialog.innerHTML=`<div class="actions" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Xem trước bài viết gửi duyệt</h2><button type="button" class="btn secondary" data-close-review-preview>Đóng xem trước</button></div><article style="padding:12px 2px"><div id="reviewPreviewPostMeta" class="post-meta"></div><h1 id="reviewPreviewPostTitle"></h1><p id="reviewPreviewPostSummary" style="color:#667085"></p><div id="reviewPreviewPostCover"></div><div id="reviewPreviewPostContent" class="post-preview-content"></div><div id="reviewPreviewPostAttachments" class="file-list" style="margin-top:18px"></div></article><div class="actions"><button type="button" class="btn" data-close-review-preview>Đóng</button></div>`;
+ document.body.append(dialog);
+ dialog.addEventListener('click',event=>{if(event.target===dialog||event.target.closest('[data-close-review-preview]')){if(typeof dialog.close==='function'&&dialog.open)dialog.close();else{dialog.removeAttribute('open');dialog.style.display='none';}}});
+ return dialog;
+}
 async function previewReviewPost(postId){
- const dialog=document.getElementById('postPreviewDialog');
- const titleEl=document.getElementById('previewPostTitle');
- const summaryEl=document.getElementById('previewPostSummary');
- const metaEl=document.getElementById('previewPostMeta');
- const coverHost=document.getElementById('previewPostCover');
- const contentHost=document.getElementById('previewPostContent');
- const filesHost=document.getElementById('previewPostAttachments');
+ const dialog=ensureReviewPreviewDialog();
+ const titleEl=dialog.querySelector('#reviewPreviewPostTitle'),summaryEl=dialog.querySelector('#reviewPreviewPostSummary'),metaEl=dialog.querySelector('#reviewPreviewPostMeta'),coverHost=dialog.querySelector('#reviewPreviewPostCover'),contentHost=dialog.querySelector('#reviewPreviewPostContent'),filesHost=dialog.querySelector('#reviewPreviewPostAttachments');
+ if(!titleEl||!summaryEl||!metaEl||!coverHost||!contentHost||!filesHost)throw new Error('Không khởi tạo được cửa sổ xem trước. Vui lòng tải lại trang quản trị.');
  titleEl.textContent='Đang tải bài viết...';summaryEl.textContent='';metaEl.textContent='';coverHost.replaceChildren();contentHost.replaceChildren();filesHost.textContent='Đang tải tài liệu đính kèm...';
  try{
-  if(typeof dialog.showModal==='function'){
-   if(!dialog.open)dialog.showModal();
-  }else{
-   dialog.setAttribute('open','');
-   dialog.style.display='block';
-  }
+  if(typeof dialog.showModal==='function'){if(!dialog.open)dialog.showModal();}else{dialog.setAttribute('open','');dialog.style.display='block';}
   const {data:post,error}=await client.from('posts').select('id,organization_id,title,summary,content,status,cover_image,created_at,category_id').eq('id',postId).single();
-  if(error)throw error;
+  if(error)throw error;if(!post)throw new Error('Không tìm thấy bài viết cần xem trước.');
   const orgName=organizations.find(o=>o.id===post.organization_id)?.name||'Đơn vị chưa xác định';
   metaEl.textContent=`${orgName} · ${statusLabel(post.status)} · ${post.created_at?new Date(post.created_at).toLocaleString('vi-VN'):''}`;
   titleEl.textContent=post.title||'(Chưa có tiêu đề)';summaryEl.textContent=post.summary||'';
-  if(post.cover_image){
-   const {data:cover,error:coverError}=await client.storage.from('post-attachments').createSignedUrl(post.cover_image,3600);
-   if(!coverError&&cover?.signedUrl){const img=document.createElement('img');img.src=cover.signedUrl;img.alt='Ảnh đại diện bài viết';img.style.cssText='display:block;width:100%;max-height:420px;object-fit:cover;border-radius:9px;margin:14px 0';coverHost.append(img);}
-   else coverHost.textContent='Không tải được ảnh đại diện: '+(coverError?.message||'Không có liên kết ảnh');
-  }
-  const clean=sanitizePostHtml(post.content||'');
-  const parsed=new DOMParser().parseFromString(clean,'text/html');
-  for(const node of [...parsed.body.childNodes])contentHost.append(node.cloneNode(true));
-  contentHost.querySelectorAll('img').forEach(img=>{const width=Math.max(10,Math.min(100,Number(img.dataset.width||100)));const align=['left','center','right'].includes(img.dataset.align)?img.dataset.align:'center';const rotation=((Number(img.dataset.rotation||0)%360)+360)%360;img.style.cssText=`display:block;width:${width}%;max-width:100%;height:auto;max-height:620px;object-fit:contain;transform:rotate(${rotation}deg);margin:${align==='left'?'16px auto 16px 0':align==='right'?'16px 0 16px auto':'16px auto'};border-radius:8px`;});
-  const inlineImages=[...contentHost.querySelectorAll('img[data-post-image]')];
-  await Promise.all(inlineImages.map(async img=>{const {data,error:imageError}=await client.storage.from('post-attachments').createSignedUrl(img.dataset.postImage,3600);if(!imageError&&data?.signedUrl)img.src=data.signedUrl;else img.replaceWith(document.createTextNode('[Không tải được ảnh trong bài]'));}));
-  const {data:attachments,error:attachmentError}=await client.from('post_attachments').select('file_name,file_path,file_size,mime_type').eq('post_id',postId).order('created_at',{ascending:true});
-  filesHost.replaceChildren();
-  if(attachmentError){filesHost.textContent='Không tải được tài liệu đính kèm: '+attachmentError.message;}
-  else if(attachments?.length){const heading=document.createElement('strong');heading.textContent='Tài liệu và tệp đính kèm';filesHost.append(heading);for(const file of attachments){const {data:urlData,error:urlError}=await client.storage.from('post-attachments').createSignedUrl(file.file_path,3600);const item=document.createElement('div');item.className='file-chip';if(!urlError&&urlData?.signedUrl){const link=document.createElement('a');link.href=urlData.signedUrl;link.target='_blank';link.rel='noopener noreferrer';link.textContent=`${file.file_name} · ${(Number(file.file_size||0)/1024/1024).toFixed(2)} MB`;item.append(link);}else{item.textContent=`${file.file_name} · Không tạo được liên kết xem`;item.title=urlError?.message||'';}filesHost.append(item);}}
+  if(post.cover_image){const {data:cover,error:coverError}=await client.storage.from('post-attachments').createSignedUrl(post.cover_image,3600);if(!coverError&&cover?.signedUrl){const img=document.createElement('img');img.src=cover.signedUrl;img.alt='Ảnh đại diện bài viết';img.style.cssText='display:block;width:100%;max-height:420px;object-fit:contain;border-radius:9px;margin:14px 0';coverHost.append(img);}else coverHost.textContent='Không tải được ảnh đại diện: '+(coverError?.message||'Không có liên kết ảnh');}
+  const clean=sanitizePostHtml(post.content||''),parsed=new DOMParser().parseFromString(clean,'text/html');for(const node of [...parsed.body.childNodes])contentHost.append(node.cloneNode(true));
+  contentHost.querySelectorAll('img').forEach(img=>{const width=Math.max(10,Math.min(100,Number(img.dataset.width||100))),align=['left','center','right'].includes(img.dataset.align)?img.dataset.align:'center',rotation=((Number(img.dataset.rotation||0)%360)+360)%360;img.style.cssText=`display:block;width:${width}%;max-width:100%;height:auto;max-height:620px;object-fit:contain;transform:rotate(${rotation}deg);margin:${align==='left'?'16px auto 16px 0':align==='right'?'16px 0 16px auto':'16px auto'};border-radius:8px`;});
+  await Promise.all([...contentHost.querySelectorAll('img[data-post-image]')].map(async img=>{const {data,error:imageError}=await client.storage.from('post-attachments').createSignedUrl(img.dataset.postImage,3600);if(!imageError&&data?.signedUrl)img.src=data.signedUrl;else img.replaceWith(document.createTextNode('[Không tải được ảnh trong bài]'));}));
+  const {data:attachments,error:attachmentError}=await client.from('post_attachments').select('file_name,file_path,file_size,mime_type').eq('post_id',postId).order('created_at',{ascending:true});filesHost.replaceChildren();
+  if(attachmentError)filesHost.textContent='Không tải được tài liệu đính kèm: '+attachmentError.message;
+  else if(attachments?.length){const heading=document.createElement('strong');heading.textContent='Tài liệu và tệp đính kèm';filesHost.append(heading);for(const file of attachments){const {data:urlData,error:urlError}=await client.storage.from('post-attachments').createSignedUrl(file.file_path,3600),item=document.createElement('div');item.className='file-chip';if(!urlError&&urlData?.signedUrl){const link=document.createElement('a');link.href=urlData.signedUrl;link.target='_blank';link.rel='noopener noreferrer';link.textContent=`${file.file_name} · ${(Number(file.file_size||0)/1024/1024).toFixed(2)} MB`;item.append(link);}else{item.textContent=`${file.file_name} · Không tạo được liên kết xem`;item.title=urlError?.message||'';}filesHost.append(item);}}
   else filesHost.textContent='Bài viết không có tài liệu đính kèm.';
- }catch(error){titleEl.textContent='Không thể tải bản xem trước';contentHost.textContent=error.message||'Lỗi không xác định';filesHost.textContent='';}
+ }catch(error){titleEl.textContent='Không thể tải bản xem trước';contentHost.textContent=error?.message||'Lỗi không xác định';filesHost.textContent='';throw error;}
 }
 
 async function reviewPost(postId,action,comment){
