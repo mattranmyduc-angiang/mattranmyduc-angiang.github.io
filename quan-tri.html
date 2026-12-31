@@ -28,6 +28,7 @@
 <nav class="nav" id="adminNav" hidden>
 <button class="active" data-panel="accounts">Quản lý tài khoản</button>
 <button data-panel="adminPosts">Quản lý bài viết</button>
+<button data-panel="editorPanel">Ban biên tập / Duyệt bài</button>
 <button data-panel="categories">Quản lý chuyên mục</button>
 <button data-panel="feedback">Quản lý góp ý</button>
 <button data-panel="events">Lịch hoạt động - Sự kiện</button>
@@ -233,7 +234,7 @@
 
 <section class="panel" id="editorPanel" hidden>
 <h2>Khu vực biên tập viên</h2>
-<p class="muted">Xem và kiểm duyệt bài viết do các tổ chức gửi về Ban Thường trực Mặt trận xã.</p>
+<p class="muted">Ban biên tập xem trước toàn bộ nội dung, ảnh và tài liệu đính kèm trước khi duyệt, yêu cầu chỉnh sửa hoặc từ chối. Admin Mặt trận có toàn quyền quản trị và kiểm duyệt.</p>
 <div class="actions" style="margin:12px 0">
  <button class="btn secondary" type="button" id="refreshReviewBtn">Tải lại danh sách</button>
  <select id="reviewStatusFilter" aria-label="Lọc trạng thái">
@@ -245,7 +246,7 @@
  </select>
 </div>
 <div id="reviewQueue" class="status">Đang tải bài viết...</div>
-<div class="hint">Biên tập viên có thể duyệt, yêu cầu chỉnh sửa hoặc từ chối bài viết. Bộ lọc gồm: tất cả bài viết, chờ duyệt, đã yêu cầu chỉnh sửa, đã duyệt và đã từ chối. Bài được duyệt chuyển sang trạng thái “Đã duyệt”, chưa tự động xuất bản công khai.</div>
+<div class="hint">Bấm “Xem trước bài viết” để đọc nội dung theo bố cục bài đăng, kiểm tra ảnh đại diện, ảnh trong bài và tài liệu đính kèm trước khi quyết định. Bài được duyệt chuyển sang “Đã duyệt”, chưa tự động xuất bản công khai. Admin có thể xuất bản sau đó tại mục Quản lý bài viết.</div>
 </section>
 
 <section class="panel" id="contributorPanel" hidden>
@@ -267,7 +268,7 @@
 <div class="actions"><button class="btn secondary" type="button" id="saveDraftBtn">Lưu bản nháp</button><button class="btn" type="button" id="submitPostBtn">Gửi bài chờ duyệt</button><button class="btn secondary" type="button" id="resetPostBtn">Làm mới</button></div>
 <div class="status" id="postFormStatus" role="status"></div>
 </form>
-<dialog id="postPreviewDialog" class="post-preview-dialog"><div class="actions" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Xem trước bài viết</h2><button type="button" class="btn secondary" id="closePostPreviewBtn">Đóng xem trước</button></div><article style="padding:12px 2px"><h1 id="previewPostTitle"></h1><p id="previewPostSummary" style="color:#667085"></p><div id="previewPostContent" class="post-preview-content"></div></article><div class="actions"><button type="button" class="btn" id="backToPostEditBtn">Quay lại chỉnh sửa</button></div></dialog>
+<dialog id="postPreviewDialog" class="post-preview-dialog"><div class="actions" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Xem trước bài viết</h2><button type="button" class="btn secondary" id="closePostPreviewBtn">Đóng xem trước</button></div><article style="padding:12px 2px"><div id="previewPostMeta" class="post-meta"></div><h1 id="previewPostTitle"></h1><p id="previewPostSummary" style="color:#667085"></p><div id="previewPostCover"></div><div id="previewPostContent" class="post-preview-content"></div><div id="previewPostAttachments" class="file-list" style="margin-top:18px"></div></article><div class="actions"><button type="button" class="btn" id="backToPostEditBtn">Quay lại chỉnh sửa</button></div></dialog>
 <hr style="border:0;border-top:1px solid #edf0f4;margin:22px 0">
 <h2>Bài viết của đơn vị</h2>
 <div class="actions"><button class="btn secondary" id="refreshPostsBtn" type="button">Tải lại danh sách</button></div>
@@ -343,6 +344,8 @@ async function init(){
   infoEl.textContent=`Tài khoản: ${user.email||user.id} | Đơn vị: ${orgName} | Vai trò: ${roleNames[profile.role]||profile.role}`;
   if(profile.role==='admin'){
    document.getElementById('adminNav').hidden=false;
+   document.getElementById('editorPanel').hidden=true;
+   setupEditor();
    setupCategoriesPanel();
    await loadCategories();
    setupAgencyInfoAdmin();
@@ -1066,7 +1069,7 @@ async function loadReviewQueue(){
  const host=document.getElementById('reviewQueue');
  host.textContent='Đang tải bài viết...';
  const filter=document.getElementById('reviewStatusFilter').value;
- let query=client.from('posts').select('id,organization_id,title,summary,content,status,created_by,created_at,updated_at').order('created_at',{ascending:false});
+ let query=client.from('posts').select('id,organization_id,title,summary,content,cover_image,status,created_by,created_at,updated_at').order('created_at',{ascending:false});
  if(filter!=='all')query=query.eq('status',filter);
  const {data:posts,error}=await query;
  if(error){host.textContent='Không tải được danh sách bài viết: '+error.message;return;}
@@ -1095,6 +1098,8 @@ async function loadReviewQueue(){
     filesHost.append(link);
    }
   }else{filesHost.textContent='Bài viết chưa có tệp đính kèm.';}
+  const previewActions=document.createElement('div');previewActions.className='actions';previewActions.style.marginTop='12px';
+  const previewButton=document.createElement('button');previewButton.type='button';previewButton.className='btn secondary';previewButton.textContent='◉ Xem trước bài viết';previewButton.addEventListener('click',()=>previewReviewPost(post.id));previewActions.append(previewButton);card.append(previewActions);
   if(['pending','revision_required'].includes(post.status)){
    const actions=document.createElement('div');actions.className='actions';actions.style.marginTop='12px';
    for(const [value,label,cls] of [['approved','Duyệt bài','btn'],['revision_required','Yêu cầu chỉnh sửa','btn secondary'],['rejected','Từ chối','btn danger']]){
@@ -1106,6 +1111,41 @@ async function loadReviewQueue(){
   host.append(card);
  }
 }
+async function previewReviewPost(postId){
+ const dialog=document.getElementById('postPreviewDialog');
+ const titleEl=document.getElementById('previewPostTitle');
+ const summaryEl=document.getElementById('previewPostSummary');
+ const metaEl=document.getElementById('previewPostMeta');
+ const coverHost=document.getElementById('previewPostCover');
+ const contentHost=document.getElementById('previewPostContent');
+ const filesHost=document.getElementById('previewPostAttachments');
+ titleEl.textContent='Đang tải bài viết...';summaryEl.textContent='';metaEl.textContent='';coverHost.replaceChildren();contentHost.replaceChildren();filesHost.textContent='Đang tải tài liệu đính kèm...';
+ dialog.showModal();
+ try{
+  const {data:post,error}=await client.from('posts').select('id,organization_id,title,summary,content,status,cover_image,created_at,category_id').eq('id',postId).single();
+  if(error)throw error;
+  const orgName=organizations.find(o=>o.id===post.organization_id)?.name||'Đơn vị chưa xác định';
+  metaEl.textContent=`${orgName} · ${statusLabel(post.status)} · ${post.created_at?new Date(post.created_at).toLocaleString('vi-VN'):''}`;
+  titleEl.textContent=post.title||'(Chưa có tiêu đề)';summaryEl.textContent=post.summary||'';
+  if(post.cover_image){
+   const {data:cover,error:coverError}=await client.storage.from('post-attachments').createSignedUrl(post.cover_image,3600);
+   if(!coverError&&cover?.signedUrl){const img=document.createElement('img');img.src=cover.signedUrl;img.alt='Ảnh đại diện bài viết';img.style.cssText='display:block;width:100%;max-height:420px;object-fit:cover;border-radius:9px;margin:14px 0';coverHost.append(img);}
+   else coverHost.textContent='Không tải được ảnh đại diện: '+(coverError?.message||'Không có liên kết ảnh');
+  }
+  const clean=sanitizePostHtml(post.content||'');
+  const parsed=new DOMParser().parseFromString(clean,'text/html');
+  for(const node of [...parsed.body.childNodes])contentHost.append(node.cloneNode(true));
+  contentHost.querySelectorAll('img').forEach(img=>{const width=Math.max(10,Math.min(100,Number(img.dataset.width||100)));const align=['left','center','right'].includes(img.dataset.align)?img.dataset.align:'center';const rotation=((Number(img.dataset.rotation||0)%360)+360)%360;img.style.cssText=`display:block;width:${width}%;max-width:100%;height:auto;max-height:620px;object-fit:contain;transform:rotate(${rotation}deg);margin:${align==='left'?'16px auto 16px 0':align==='right'?'16px 0 16px auto':'16px auto'};border-radius:8px`;});
+  const inlineImages=[...contentHost.querySelectorAll('img[data-post-image]')];
+  await Promise.all(inlineImages.map(async img=>{const {data,error:imageError}=await client.storage.from('post-attachments').createSignedUrl(img.dataset.postImage,3600);if(!imageError&&data?.signedUrl)img.src=data.signedUrl;else img.replaceWith(document.createTextNode('[Không tải được ảnh trong bài]'));}));
+  const {data:attachments,error:attachmentError}=await client.from('post_attachments').select('file_name,file_path,file_size,mime_type').eq('post_id',postId).order('created_at',{ascending:true});
+  filesHost.replaceChildren();
+  if(attachmentError){filesHost.textContent='Không tải được tài liệu đính kèm: '+attachmentError.message;}
+  else if(attachments?.length){const heading=document.createElement('strong');heading.textContent='Tài liệu và tệp đính kèm';filesHost.append(heading);for(const file of attachments){const {data:urlData,error:urlError}=await client.storage.from('post-attachments').createSignedUrl(file.file_path,3600);const item=document.createElement('div');item.className='file-chip';if(!urlError&&urlData?.signedUrl){const link=document.createElement('a');link.href=urlData.signedUrl;link.target='_blank';link.rel='noopener noreferrer';link.textContent=`${file.file_name} · ${(Number(file.file_size||0)/1024/1024).toFixed(2)} MB`;item.append(link);}else{item.textContent=`${file.file_name} · Không tạo được liên kết xem`;item.title=urlError?.message||'';}filesHost.append(item);}}
+  else filesHost.textContent='Bài viết không có tài liệu đính kèm.';
+ }catch(error){titleEl.textContent='Không thể tải bản xem trước';contentHost.textContent=error.message||'Lỗi không xác định';filesHost.textContent='';}
+}
+
 async function reviewPost(postId,action,comment){
  if(!['approved','revision_required','rejected'].includes(action))throw new Error('Trạng thái kiểm duyệt không hợp lệ.');
  const {data:updated,error:updateError}=await client.from('posts')
@@ -1648,6 +1688,7 @@ async function deleteEvent(ev){
 document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b===btn));
  document.getElementById('accountsPanel').hidden=btn.dataset.panel!=='accounts';
  document.getElementById('adminPostsPanel').hidden=btn.dataset.panel!=='adminPosts';
+ document.getElementById('editorPanel').hidden=btn.dataset.panel!=='editorPanel';
  document.getElementById('categoriesPanel').hidden=btn.dataset.panel!=='categories';
  document.getElementById('overviewPanel').hidden=btn.dataset.panel!=='overview';
  document.getElementById('feedbackPanel').hidden=btn.dataset.panel!=='feedback';
@@ -1659,6 +1700,7 @@ document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',
  if(btn.dataset.panel==='overview')loadOverview();
  if(btn.dataset.panel==='events')loadEvents();
  if(btn.dataset.panel==='adminPosts')loadAdminPosts();
+ if(btn.dataset.panel==='editorPanel')loadReviewQueue();
  if(btn.dataset.panel==='categories')loadCategories();
  if(btn.dataset.panel==='introduction')loadIntroductionAll();
  if(btn.dataset.panel==='feedback'){
