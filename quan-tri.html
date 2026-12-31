@@ -268,7 +268,7 @@
 <div class="actions"><button class="btn secondary" type="button" id="saveDraftBtn">Lưu bản nháp</button><button class="btn" type="button" id="submitPostBtn">Gửi bài chờ duyệt</button><button class="btn secondary" type="button" id="resetPostBtn">Làm mới</button></div>
 <div class="status" id="postFormStatus" role="status"></div>
 </form>
-<dialog id="postPreviewDialog" class="post-preview-dialog"><div class="actions" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Xem trước bài viết</h2><button type="button" class="btn secondary" id="closePostPreviewBtn">Đóng xem trước</button></div><article style="padding:12px 2px"><div id="previewPostMeta" class="post-meta"></div><h1 id="previewPostTitle"></h1><p id="previewPostSummary" style="color:#667085"></p><div id="previewPostCover"></div><div id="previewPostContent" class="post-preview-content"></div><div id="previewPostAttachments" class="file-list" style="margin-top:18px"></div></article><div class="actions"><button type="button" class="btn" id="backToPostEditBtn">Quay lại chỉnh sửa</button></div></dialog>
+<dialog id="postPreviewDialog" class="post-preview-dialog" aria-labelledby="previewPostTitle"><div class="actions" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Xem trước bài viết</h2><button type="button" class="btn secondary" id="closePostPreviewBtn">Đóng xem trước</button></div><article style="padding:12px 2px"><div id="previewPostMeta" class="post-meta"></div><h1 id="previewPostTitle"></h1><p id="previewPostSummary" style="color:#667085"></p><div id="previewPostCover"></div><div id="previewPostContent" class="post-preview-content"></div><div id="previewPostAttachments" class="file-list" style="margin-top:18px"></div></article><div class="actions"><button type="button" class="btn" id="backToPostEditBtn">Quay lại chỉnh sửa</button></div></dialog>
 <hr style="border:0;border-top:1px solid #edf0f4;margin:22px 0">
 <h2>Bài viết của đơn vị</h2>
 <div class="actions"><button class="btn secondary" id="refreshPostsBtn" type="button">Tải lại danh sách</button></div>
@@ -1082,7 +1082,7 @@ async function loadReviewQueue(){
   const meta=document.createElement('div');meta.className='post-meta';
   meta.textContent=`Đơn vị: ${orgMap.get(post.organization_id)||'Đơn vị chưa xác định'} · Trạng thái: ${statusLabel(post.status)} · Gửi: ${new Date(post.created_at).toLocaleString('vi-VN')}`;
   const summary=document.createElement('p');summary.textContent=post.summary||'';
-  const content=document.createElement('p');content.style.whiteSpace='pre-wrap';content.textContent=post.content||'';
+  const content=document.createElement('p');content.className='review-content-excerpt';content.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;color:#475467;margin:8px 0;';content.textContent=reviewContentExcerpt(post.content||'');
   card.append(heading,meta,summary,content);
   const filesHost=document.createElement('div');filesHost.className='file-list';filesHost.textContent='Đang tải tệp đính kèm...';card.append(filesHost);
   const {data:attachments,error:attachmentError}=await client.from('post_attachments').select('file_name,file_path,file_size').eq('post_id',post.id);
@@ -1110,6 +1110,11 @@ async function loadReviewQueue(){
   }
   host.append(card);
  }
+}
+function reviewContentExcerpt(html){
+ const doc=new DOMParser().parseFromString(String(html||''),'text/html');
+ const text=(doc.body.textContent||'').replace(/\u00a0/g,' ').replace(/[\t\r\n ]+/g,' ').trim();
+ return text.length>420?text.slice(0,420)+'…':(text||'Nội dung bài viết có định dạng hoặc hình ảnh. Nhấn “Xem trước bài viết” để xem đầy đủ.');
 }
 async function previewReviewPost(postId){
  const dialog=document.getElementById('postPreviewDialog');
