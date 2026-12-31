@@ -2152,25 +2152,9 @@
 
           const attachmentBox = document.createElement('div');
           attachmentBox.className = 'news-attachments';
-          if (signedImages.length) {
-            const grid = document.createElement('div');
-            grid.className = 'news-image-grid';
-            for (const item of signedImages.slice(1)) {
-              const link = document.createElement('a');
-              link.className = 'news-image-link';
-              link.href = item.url;
-              link.target = '_blank';
-              link.rel = 'noopener noreferrer';
-              const img = document.createElement('img');
-              img.className = 'news-image';
-              img.src = item.url;
-              img.alt = item.file.file_name || 'Ảnh hoạt động minh họa';
-              img.loading = 'lazy';
-              link.append(img);
-              grid.append(link);
-            }
-            if (grid.children.length) attachmentBox.append(grid);
-          }
+          // Không dựng lưới ảnh phụ dưới nội dung tin. Tất cả ảnh nguồn nội dung/thư viện
+          // chỉ tham gia trình chiếu ở thumbnail chính; thư viện riêng chỉ dựng trong trang chi tiết.
+
 
           for (const file of docs) {
             const link = document.createElement('a');
@@ -3904,7 +3888,7 @@ grid-template-columns:
         try{
           const {data:articleFiles,error:articleFilesError}=await db.from('post_attachments').select('file_name,file_path,mime_type').eq('post_id',post.id).order('created_at',{ascending:true});
           if(articleFilesError)throw articleFilesError;
-          const normalizeGalleryPath=value=>String(value||'').trim().replace(/^\\/+/, '').split('?')[0];
+          const normalizeGalleryPath=value=>String(value||'').trim().replace(/^\/+/, '').split('?')[0];
           const inlinePaths=new Set();
           const rawContentDoc=new DOMParser().parseFromString(String(post.content||''),'text/html');
           for(const inlineImg of rawContentDoc.querySelectorAll('img[data-post-image]')){
@@ -3918,7 +3902,7 @@ grid-template-columns:
               && !!path
               && path!==coverGalleryPath
               && !inlinePaths.has(path)
-              && !String(file.file_path||'').includes('/inline-images/');
+              && String(file.file_path||'').includes('/gallery-images/');
           });
           if(galleryFiles.length){
             const gallerySection=make('section','category-article-gallery');
