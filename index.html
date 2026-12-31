@@ -2047,14 +2047,24 @@
           } catch (parseError) {
             console.warn('Không phân tích được danh sách ảnh chèn trong nội dung:', parseError);
           }
-          const images = files.filter(f => String(f.mime_type || '').startsWith('image/') && !inlineImagePaths.has(normalizePostImagePath(f.file_path)) && (!String(f.file_path||'').includes('/inline-images/')));
+          // Tổng hợp cả ảnh chèn trong nội dung và ảnh tải lên thư viện.
+          // Không loại bỏ các tệp inline-images khỏi danh sách trình chiếu.
+          const imageFiles = files.filter(f => String(f.mime_type || '').startsWith('image/'));
+          const imageByPath = new Map(imageFiles.map(f => [normalizePostImagePath(f.file_path), f]));
+          for (const inlinePath of inlineImagePaths) {
+            if (!imageByPath.has(inlinePath)) imageByPath.set(inlinePath, {file_name:'Ảnh chèn trong nội dung',file_path:inlinePath,mime_type:'image/*'});
+          }
+          const images = [...imageByPath.values()];
           const docs = files.filter(f => !String(f.mime_type || '').startsWith('image/'));
 
-          // Ưu tiên ảnh được lưu trong posts.cover_image; các ảnh còn lại là thư viện.
+          // Ảnh đại diện đứng đầu; tiếp theo là ảnh chèn trong nội dung và ảnh thư viện.
           const orderedImages = [...images].sort((a,b) => {
-            const aCover = post.cover_image && a.file_path === post.cover_image ? 1 : 0;
-            const bCover = post.cover_image && b.file_path === post.cover_image ? 1 : 0;
-            return bCover - aCover || new Date(a.created_at || 0) - new Date(b.created_at || 0);
+            const aCover = post.cover_image && normalizePostImagePath(a.file_path) === normalizePostImagePath(post.cover_image) ? 1 : 0;
+            const bCover = post.cover_image && normalizePostImagePath(b.file_path) === normalizePostImagePath(post.cover_image) ? 1 : 0;
+            if (aCover !== bCover) return bCover - aCover;
+            const aInline = String(a.file_path||'').includes('/inline-images/') ? 0 : 1;
+            const bInline = String(b.file_path||'').includes('/inline-images/') ? 0 : 1;
+            return aInline - bInline || new Date(a.created_at || 0) - new Date(b.created_at || 0);
           });
 
           // Tạo URL tạm cho ảnh/tài liệu thuộc bài viết đã xuất bản.
@@ -3900,19 +3910,31 @@ grid-template-columns:
           const combinedImages=[];
           const seenGalleryPaths=new Set();
 
-          // Nguồn 1: ảnh có data-post-image trong HTML nội dung bài viết.
-          for(const inlineImg of articleBody.querySelectorAll('img[data-post-image]')){
+          // Nguồn 1: đọc đường dẫn ảnh trực tiếp từ HTML đã lưu trong posts.content.
+          // Không phụ thuộc vào thời điểm renderSafeContent hoàn tất.
+          const rawContentDoc=new DOMParser().parseFromString(String(post.content||''),'text/html');
+          const rawInlineImages=[...rawContentDoc.querySelectorAll('img[data-post-image]')];
+          for(const inlineImg of rawInlineImages){
             const path=normalizeGalleryPath(inlineImg.getAttribute('data-post-image'));
             if(!path||path===coverGalleryPath||seenGalleryPaths.has(path))continue;
             seenGalleryPaths.add(path);
             combinedImages.push({file_name:inlineImg.getAttribute('alt')||'Ảnh chèn trong nội dung',file_path:path,source:'inline'});
           }
 
-          // Nguồn 2: ảnh tải lên mục Thư viện ảnh (không lấy lại ảnh inline đã thêm ở trên).
+          // Bổ sung ảnh inline theo thư mục lưu trữ kể cả khi HTML cũ thiếu data-post-image.
           for(const file of articleFiles||[]){
             const path=normalizeGalleryPath(file.file_path);
             if(!String(file.mime_type||'').startsWith('image/')||!path||path===coverGalleryPath||seenGalleryPaths.has(path))continue;
-            if(String(file.file_path||'').includes('/inline-images/'))continue;
+            if(String(file.file_path||'').includes('/inline-images/')){
+              seenGalleryPaths.add(path);
+              combinedImages.push({file_name:file.file_name||'Ảnh chèn trong nội dung',file_path:path,source:'inline'});
+            }
+          }
+
+          // Nguồn 2: ảnh tải lên mục Thư viện ảnh.
+          for(const file of articleFiles||[]){
+            const path=normalizeGalleryPath(file.file_path);
+            if(!String(file.mime_type||'').startsWith('image/')||!path||path===coverGalleryPath||seenGalleryPaths.has(path))continue;
             seenGalleryPaths.add(path);
             combinedImages.push({file_name:file.file_name||'Ảnh thư viện bài viết',file_path:path,source:'gallery'});
           }
