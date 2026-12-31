@@ -766,7 +766,37 @@ async function editPost(id){
    else{const note=document.createElement('span');note.textContent='Không tạo được liên kết: '+(urlError?.message||'Không có URL');li.append(note);}
    if(String(file.mime_type||'').startsWith('image/')){
     const controls=document.createElement('div');controls.className='existing-file-actions';
-    const remove=document.createElement('button');remove.type='button';remove.className='btn danger';remove.textContent='Xóa ảnh';remove.addEventListener('click',()=>{if(!confirm(`Đánh dấu xóa ảnh “${file.file_name}”? Ảnh chỉ bị xóa sau khi lưu cập nhật.`))return;stagedAttachmentDeletes.set(file.file_path,file.id);stagedAttachmentReplacements.delete(file.file_path);if(isInlineImage){document.querySelectorAll('#postContentEditor img[data-post-image]').forEach(img=>{if(img.getAttribute('data-post-image')===file.file_path)img.remove();});document.getElementById('postContent').value=document.getElementById('postContentEditor').innerHTML;}li.style.opacity='.4';remove.disabled=true;document.getElementById('postFormStatus').textContent='Ảnh đã được đánh dấu xóa; nhấn cập nhật để xác nhận.';});
+    const remove=document.createElement('button');remove.type='button';remove.className='btn danger';remove.textContent='Xóa ảnh';remove.addEventListener('click',async()=>{
+     if(!confirm(`Xóa ảnh “${file.file_name}” khỏi bài viết? Thao tác sẽ được lưu ngay và không cần nhấn cập nhật để xác nhận xóa ảnh.`))return;
+     remove.disabled=true;const status=document.getElementById('postFormStatus');status.textContent='Đang xóa ảnh khỏi bài viết...';
+     try{
+      // Với ảnh chèn trong nội dung, lưu HTML đã gỡ ảnh trước khi xóa metadata.
+      let updatedHtml=null;
+      if(isInlineImage){
+       document.querySelectorAll('#postContentEditor img').forEach(img=>{
+        const path=img.getAttribute('data-post-image')||'';
+        if(path===file.file_path)img.remove();
+       });
+       updatedHtml=sanitizePostHtml(document.getElementById('postContentEditor').innerHTML).trim();
+       const {error:contentError}=await client.from('posts').update({content:updatedHtml,updated_at:new Date().toISOString()}).eq('id',post.id);
+       if(contentError)throw new Error('Không lưu được nội dung sau khi gỡ ảnh: '+contentError.message);
+       document.getElementById('postContent').value=updatedHtml;
+      }
+      const {data:deletedRows,error:deleteError}=await client.from('post_attachments').delete().eq('id',file.id).eq('post_id',post.id).select('id');
+      if(deleteError)throw new Error('Không xóa được bản ghi ảnh trong post_attachments: '+deleteError.message);
+      if(!deletedRows?.length)throw new Error('Supabase không xác nhận xóa bản ghi ảnh. Cần kiểm tra quyền DELETE/RLS của bảng post_attachments đối với tài khoản hiện tại.');
+      const {error:storageError}=await client.storage.from('post-attachments').remove([file.file_path]);
+      if(storageError){
+       status.textContent='Đã gỡ ảnh khỏi bài viết và cơ sở dữ liệu, nhưng chưa xóa được tệp trong Storage: '+storageError.message;
+      }else{
+       status.textContent='Đã xóa ảnh khỏi bài viết. Tải lại bài viết để kiểm tra kết quả.';
+      }
+      stagedAttachmentDeletes.delete(file.file_path);stagedAttachmentReplacements.delete(file.file_path);
+      li.remove();
+     }catch(error){
+      console.error(error);remove.disabled=false;status.textContent='Không xóa được ảnh: '+(error.message||'Lỗi không xác định');
+     }
+    });
     const replace=document.createElement('label');replace.className='btn secondary';replace.textContent='Thay ảnh';const picker=document.createElement('input');picker.type='file';picker.accept='image/jpeg,image/png,image/webp';picker.hidden=true;picker.addEventListener('change',()=>{const f=picker.files?.[0];if(!f)return;if(!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>5*1024*1024){alert('Ảnh thay thế phải là JPG, PNG hoặc WebP và không quá 5 MB.');picker.value='';return;}stagedAttachmentDeletes.delete(file.file_path);stagedAttachmentReplacements.set(file.file_path,f);li.style.opacity='.65';document.getElementById('postFormStatus').textContent=`Đã chọn ảnh thay thế cho ${file.file_name}. Nhấn cập nhật để lưu.`;});replace.append(picker);controls.append(remove,replace);li.append(controls);
    }
    list.append(li);
