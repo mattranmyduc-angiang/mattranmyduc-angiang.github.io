@@ -786,9 +786,30 @@ async function loadMyPosts(){
  }
 }
 async function editPost(id){
- const {data:post,error}=await client.from('posts').select('id,organization_id,category_id,title,summary,content,status,cover_image,published_at').eq('id',id).single();
- if(error){document.getElementById('postFormStatus').textContent='Không mở được bài viết: '+error.message;return;}
- document.getElementById('editingPostId').value=post.id;window.currentEditingCoverPath=post.cover_image||'';stagedAttachmentDeletes.clear();stagedAttachmentReplacements.clear();stagedCoverDelete=false;document.getElementById('postPublishedExisting').value=post.published_at||'';if(currentProfile?.role==='admin'){document.getElementById('postOrganization').value=post.organization_id;document.getElementById('contributorPanel').hidden=false;document.getElementById('adminOrganizationField').hidden=false;document.getElementById('submitPostBtn').textContent=post.status==='published'?'Cập nhật bài viết đã xuất bản':'Xuất bản bài viết';}document.getElementById('postCategory').value=post.category_id||'';document.getElementById('postTitle').value=post.title||'';document.getElementById('postSummary').value=post.summary||'';
+ const formPanel=document.getElementById('contributorPanel');
+ const formStatus=document.getElementById('postFormStatus');
+ const adminStatus=document.getElementById('adminPostsStatus');
+ // Với Admin, mở khu vực biểu mẫu ngay khi bắt đầu thao tác để mọi lỗi truy vấn
+ // được hiển thị tại vùng nhìn thấy, thay vì nằm trong một biểu mẫu đang ẩn.
+ if(currentProfile?.role==='admin'){
+  formPanel.hidden=false;
+  document.getElementById('adminOrganizationField').hidden=false;
+  document.getElementById('postEditorHeading').textContent='Chỉnh sửa bài viết';
+  document.getElementById('postEditorIntro').textContent='Đang tải nội dung bài viết để quản trị viên chỉnh sửa. Bài viết chỉ thay đổi trạng thái khi anh chọn thao tác lưu tương ứng.';
+  adminStatus.textContent='Đang tải bài viết cần chỉnh sửa...';
+  formPanel.scrollIntoView({behavior:'smooth',block:'start'});
+ }
+ formStatus.textContent='Đang tải nội dung bài viết...';
+ const {data:post,error}=await client.from('posts').select('id,organization_id,category_id,title,summary,content,status,cover_image,published_at').eq('id',id).maybeSingle();
+ if(error||!post){
+  const message='Không mở được bài viết: '+(error?.message||'Không tìm thấy bài viết hoặc tài khoản hiện tại không có quyền đọc.');
+  formStatus.textContent=message;
+  if(adminStatus)adminStatus.textContent=message;
+  console.error('editPost failed', {id,error});
+  return;
+ }
+ if(adminStatus)adminStatus.textContent='Đã tải bài viết. Anh có thể chỉnh sửa nội dung bên dưới.';
+ document.getElementById('editingPostId').value=post.id;window.currentEditingCoverPath=post.cover_image||'';stagedAttachmentDeletes.clear();stagedAttachmentReplacements.clear();stagedCoverDelete=false;document.getElementById('postPublishedExisting').value=post.published_at||'';if(currentProfile?.role==='admin'){document.getElementById('postOrganization').value=post.organization_id;document.getElementById('contributorPanel').hidden=false;document.getElementById('adminOrganizationField').hidden=false;document.getElementById('postEditorHeading').textContent='Chỉnh sửa bài viết';document.getElementById('postEditorIntro').textContent='Đang chỉnh sửa bài viết ('+statusLabel(post.status)+'). Nội dung và tệp hiện có được giữ nguyên cho đến khi anh lưu thay đổi.';document.getElementById('submitPostBtn').textContent=post.status==='published'?'Cập nhật bài viết đã xuất bản':'Xuất bản bài viết';}document.getElementById('postCategory').value=post.category_id||'';document.getElementById('postTitle').value=post.title||'';document.getElementById('postSummary').value=post.summary||'';
  const editor=document.getElementById('postContentEditor');editor.innerHTML=post.content||'';document.getElementById('postContent').value=post.content||'';editor.querySelectorAll('img[data-post-image]').forEach(async img=>{const {data,error}=await client.storage.from('post-attachments').createSignedUrl(img.dataset.postImage,3600);if(!error&&data?.signedUrl)img.src=data.signedUrl;});
  const {data:attachments,error:attachmentError}=await client.from('post_attachments').select('id,file_name,file_path,mime_type,file_size').eq('post_id',id).order('created_at',{ascending:true});
  const existing=document.getElementById('existingPostFiles');existing.innerHTML='';
