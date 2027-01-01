@@ -2422,10 +2422,10 @@
           db.from('site_ticker_messages').select('id,message,sort_order,is_active')
             .eq('is_active',true).order('sort_order',{ascending:true})
         ]);
-        // Không để lỗi của một phần cấu hình làm dừng các phần còn lại.
-        // Đặc biệt, lỗi tải ticker hoặc site_settings không được chặn slideshow banner.
+        // Tách lỗi từng nguồn dữ liệu: lỗi cấu hình hoặc ticker không được
+        // ngăn khách truy cập tải ảnh banner công khai.
         if (settingsError) console.warn('Không tải được site_settings:', settingsError);
-        if (slidesError) console.warn('Không tải được site_banner_slides:', slidesError);
+        if (slidesError) console.error('Không tải được site_banner_slides:', slidesError);
         if (messagesError) console.warn('Không tải được site_ticker_messages:', messagesError);
 
         if (settings) {
@@ -2477,9 +2477,24 @@
             activeSlides.forEach((slide,index) => {
               const {data} = db.storage.from('site-banners').getPublicUrl(slide.storage_path);
               const img = document.createElement('img');
-              img.src = data.publicUrl;
               img.alt = slide.alt_text || ('Ảnh hoạt động Mặt trận ' + (index+1));
               img.loading = index < 2 ? 'eager' : 'lazy';
+              img.onerror = () => {
+                console.error('Không tải được ảnh banner:', data.publicUrl);
+                img.remove();
+                const remaining = Array.from(slidesHost.querySelectorAll('img'));
+                if (remaining.length && !remaining.some(item => item.classList.contains('active'))) {
+                  remaining[0].classList.add('active');
+                }
+                if (!remaining.length) {
+                  const fallback = document.createElement('div');
+                  fallback.className = 'banner-placeholder';
+                  fallback.textContent = 'Chưa tải được hình ảnh banner. Vui lòng thử lại sau.';
+                  slidesHost.replaceChildren(fallback);
+                  dotsHost.replaceChildren();
+                }
+              };
+              img.src = data.publicUrl;
               if (index === 0) img.classList.add('active');
               slidesHost.append(img);
               images.push(img);
