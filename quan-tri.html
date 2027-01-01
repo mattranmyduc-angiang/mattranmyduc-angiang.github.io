@@ -1641,85 +1641,7 @@ async function saveOrgBranding(e){
 }
 
 document.querySelectorAll('.nav button').forEach(btn=>btn.addEventListener('click',()=>{
- 
-let eventRows=[];
-function setupEvents(){
- const orgSelect=document.getElementById('eventOrganization');
- if(currentProfile?.role==='contributor'){
-  const own=organizations.filter(o=>o.id===currentProfile.organization_id);
-  orgSelect.innerHTML=own.map(o=>`<option value="${safeText(o.id)}">${safeText(o.name)}</option>`).join('');
-  orgSelect.value=currentProfile.organization_id||'';
-  orgSelect.disabled=true;
- }else{
-  orgSelect.innerHTML='<option value="">-- Chọn đơn vị --</option>'+organizations.map(o=>`<option value="${safeText(o.id)}">${safeText(o.name)}</option>`).join('');
- }
- document.getElementById('eventForm').addEventListener('submit',saveEvent);
- document.getElementById('resetEventBtn').addEventListener('click',resetEventForm);
- document.getElementById('refreshEventsBtn').addEventListener('click',loadEvents);
-}
-function eventDateInput(v){if(!v)return '';const d=new Date(v);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}
-function eventDateText(v){return v?new Date(v).toLocaleString('vi-VN',{dateStyle:'short',timeStyle:'short'}):'Chưa xác định';}
-function eventStatusText(s){return ({draft:'Bản nháp',pending:'Chờ duyệt',published:'Đã công bố'})[s]||s;}
-function resetEventForm(){
- document.getElementById('eventForm').reset();document.getElementById('eventId').value='';
- if(currentProfile?.role==='contributor')document.getElementById('eventOrganization').value=currentProfile.organization_id||'';
- document.getElementById('saveEventBtn').textContent='Lưu sự kiện';
-}
-async function loadEvents(){
- const body=document.getElementById('eventsBody');if(!body)return;
- body.innerHTML='<tr><td colspan="5">Đang tải...</td></tr>';
- try{
-  let q=client.from('events').select('id,organization_id,title,description,location,start_time,end_time,status,created_by').order('start_time',{ascending:true});
-  if(currentProfile?.role==='contributor')q=q.eq('organization_id',currentProfile.organization_id);
-  const {data,error}=await q;if(error)throw error;eventRows=data||[];
-  const names=new Map(organizations.map(o=>[o.id,o.name]));
-  body.innerHTML='';
-  if(!eventRows.length){body.innerHTML='<tr><td colspan="5">Chưa có sự kiện.</td></tr>';return;}
-  eventRows.forEach(ev=>{
-   const tr=document.createElement('tr');
-   const canEdit=currentProfile?.role!=='contributor'||ev.created_by===currentUser.id;
-   tr.innerHTML=`<td>${safeText(eventDateText(ev.start_time))}</td><td><strong>${safeText(ev.title)}</strong><br><small>${safeText(ev.location||'Chưa cập nhật địa điểm')}</small></td><td>${safeText(names.get(ev.organization_id)||'Chưa xác định')}</td><td>${safeText(eventStatusText(ev.status))}</td><td><div class="actions">${canEdit?'<button class="btn secondary editEventBtn" type="button">Sửa</button>':''}${currentProfile?.role!=='contributor'&&ev.status!=='published'?'<button class="btn publishEventBtn" type="button">Công bố</button>':''}${currentProfile?.role!=='contributor'&&ev.status==='published'?'<button class="btn secondary hideEventBtn" type="button">Ẩn</button>':''}${canEdit&&(currentProfile?.role!=='contributor'||ev.status==='draft')?'<button class="btn danger deleteEventBtn" type="button">Xóa</button>':''}</div></td>`;
-   tr.querySelector('.editEventBtn')?.addEventListener('click',()=>editEvent(ev));
-   tr.querySelector('.publishEventBtn')?.addEventListener('click',()=>changeEventStatus(ev,'published'));
-   tr.querySelector('.hideEventBtn')?.addEventListener('click',()=>changeEventStatus(ev,'draft'));
-   tr.querySelector('.deleteEventBtn')?.addEventListener('click',()=>deleteEvent(ev));
-   body.append(tr);
-  });
- }catch(e){body.innerHTML='<tr><td colspan="5">Không tải được danh sách sự kiện.</td></tr>';document.getElementById('eventStatus').textContent='Lỗi: '+(e.message||'Không xác định');}
-}
-async function saveEvent(e){
- e.preventDefault();const status=document.getElementById('eventStatus');const id=document.getElementById('eventId').value;
- const start=document.getElementById('eventStart').value,end=document.getElementById('eventEnd').value;
- if(end&&new Date(end)<new Date(start)){status.textContent='Thời gian kết thúc phải sau thời gian bắt đầu.';return;}
- const payload={organization_id:document.getElementById('eventOrganization').value,title:document.getElementById('eventTitle').value.trim(),description:document.getElementById('eventDescription').value.trim()||null,location:document.getElementById('eventLocation').value.trim()||null,start_time:new Date(start).toISOString(),end_time:end?new Date(end).toISOString():null,updated_at:new Date().toISOString()};
- if(!id){payload.created_by=currentUser.id;payload.status=currentProfile.role==='contributor'?'pending':'published';}
- try{
-  document.getElementById('saveEventBtn').disabled=true;
-  const result=id?await client.from('events').update(payload).eq('id',id):await client.from('events').insert(payload);
-  if(result.error)throw result.error;
-  status.textContent=id?'Đã cập nhật sự kiện.':'Đã lưu sự kiện.';
-  resetEventForm();await loadEvents();
- }catch(err){status.textContent='Không lưu được: '+(err.message||'Lỗi không xác định');}
- finally{document.getElementById('saveEventBtn').disabled=false;}
-}
-function editEvent(ev){
- document.getElementById('eventId').value=ev.id;document.getElementById('eventTitle').value=ev.title||'';
- document.getElementById('eventOrganization').value=ev.organization_id||'';
- document.getElementById('eventStart').value=eventDateInput(ev.start_time);document.getElementById('eventEnd').value=eventDateInput(ev.end_time);
- document.getElementById('eventLocation').value=ev.location||'';document.getElementById('eventDescription').value=ev.description||'';
- document.getElementById('saveEventBtn').textContent='Cập nhật sự kiện';document.getElementById('eventForm').scrollIntoView({behavior:'smooth'});
-}
-async function changeEventStatus(ev,next){
- try{const {error}=await client.from('events').update({status:next,updated_at:new Date().toISOString()}).eq('id',ev.id);if(error)throw error;await loadEvents();}
- catch(e){document.getElementById('eventStatus').textContent='Không cập nhật được: '+e.message;}
-}
-async function deleteEvent(ev){
- if(!confirm('Bạn có chắc muốn xóa sự kiện này?'))return;
- try{const {error}=await client.from('events').delete().eq('id',ev.id);if(error)throw error;await loadEvents();}
- catch(e){document.getElementById('eventStatus').textContent='Không xóa được: '+e.message;}
-}
-
-document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b===btn));
+ document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b===btn));
  document.getElementById('accountsPanel').hidden=btn.dataset.panel!=='accounts';
  document.getElementById('adminPostsPanel').hidden=btn.dataset.panel!=='adminPosts';
  document.getElementById('editorPanel').hidden=btn.dataset.panel!=='editorPanel';
@@ -1736,7 +1658,18 @@ document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',
  if(btn.dataset.panel==='adminPosts')loadAdminPosts();
  if(btn.dataset.panel==='editorPanel')loadReviewQueue();
  if(btn.dataset.panel==='categories')loadCategories();
- if(btn.dataset.panel==='introduction')loadIntroductionAll();
+ if(btn.dataset.panel==='introduction'){
+  document.querySelectorAll('[data-intro-tab]').forEach((tab,i)=>{
+   const active=i===0;tab.classList.toggle('active',active);tab.setAttribute('aria-selected',active?'true':'false');
+  });
+  document.getElementById('introSectionsPane').hidden=false;
+  document.getElementById('introSectionsPane').style.display='block';
+  document.getElementById('introPeoplePane').hidden=true;
+  document.getElementById('introPeoplePane').style.display='none';
+  document.getElementById('introChartPane').hidden=true;
+  document.getElementById('introChartPane').style.display='none';
+  loadIntroductionAll();
+ }
  if(btn.dataset.panel==='feedback'){
   feedbackView='active';
   document.getElementById('showFeedbackTrashBtn').textContent='Thùng rác';
