@@ -1,6 +1,22 @@
 
+
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://mattranmyduc-angiang.github.io/</loc>
+  </url>
+  <url>
+    <loc>https://mattranmyduc-angiang.github.io/gioi-thieu.html</loc>
+  </url>
+  <url>
+    <loc>https://mattranmyduc-angiang.github.io/hoi-cuu-chien-binh.html</loc>
+  </url>
+  <url>
+    <loc>https://mattranmyduc-angiang.github.io/thong-tin-co-quan.html</loc>
+  </url>
+  <url>
+    <loc>https://mattranmyduc-angiang.github.io/thu-vien-video.html</loc>
+  </url>
+  <url>
+    <loc>https://mattranmyduc-angiang.github.io/van-ban.html</loc>
   </url>
 </urlset>
