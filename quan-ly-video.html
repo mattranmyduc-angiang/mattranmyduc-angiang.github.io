@@ -340,26 +340,25 @@ async function adminAction(action,id,btn){
    patch={sort_order:order};
   }
   if(action==='delete'){
-   // Xóa bản ghi trước: nếu lịch sử duyệt đang tham chiếu video (ON DELETE RESTRICT),
-   // thao tác sẽ bị chặn mà tệp video trong Storage vẫn được giữ nguyên.
-   const {error}=await client.from('videos').delete().eq('id',id);if(error)throw error;
-   if(v.storage_path){
-    const {error:se}=await client.storage.from(BUCKET).remove([v.storage_path]);
-    if(se)console.warn('Đã xóa bản ghi video nhưng chưa xóa được tệp Storage:',se.message);
+   // Xóa bản ghi trước để khóa ngoại ON DELETE SET NULL giữ lại lịch sử duyệt.
+   // Chỉ xóa tệp Storage sau khi cơ sở dữ liệu xác nhận xóa bản ghi thành công.
+   const {data:deletedRows,error:deleteError}=await client.from('videos')
+    .delete().eq('id',id).select('id');
+   if(deleteError)throw deleteError;
+   if(!deletedRows||!deletedRows.length)throw new Error('Không xóa được bản ghi video. Vui lòng kiểm tra quyền Admin hoặc tải lại danh sách.');
+
+   const storagePaths=[];
+   if(v.storage_path)storagePaths.push({bucket:BUCKET,path:v.storage_path});
+   if(v.thumbnail_path)storagePaths.push({bucket:'video-thumbnails',path:v.thumbnail_path});
+   for(const item of storagePaths){
+    const {error:storageError}=await client.storage.from(item.bucket).remove([item.path]);
+    if(storageError)console.warn('Đã xóa bản ghi video nhưng chưa xóa được tệp Storage:',item.path,storageError);
    }
   }else{
    if(action==='sort'){
     const {data:updated,error}=await client.from('videos').update(patch).eq('id',id).select('id,sort_order').single();
     if(error)throw error;
     if(!updated)throw new Error('Không nhận được dữ liệu xác nhận sau khi lưu thứ tự.');
-   }else if(reviewAction){
-    // Duyệt video qua RPC để cập nhật trạng thái và ghi lịch sử trong cùng giao dịch.
-    const {error:reviewError}=await client.rpc('admin_review_video',{
-     p_video_id:id,
-     p_action:reviewAction,
-     p_note:note
-    });
-    if(reviewError)throw reviewError;
    }else{
     const {error}=await client.from('videos').update(patch).eq('id',id);if(error)throw error;
     if(action==='edit'&&oldThumbnailPath){
@@ -367,6 +366,7 @@ async function adminAction(action,id,btn){
      if(removeError)console.warn('Không xóa được ảnh cũ:',removeError.message);
     }
    }
+   if(reviewAction){const {error:re}=await client.from('video_reviews').insert({video_id:id,video_title:v.title||null,reviewed_by:user.id,action:reviewAction,note});if(re)throw re;}
   }
   await loadVideos();
   if(action==='sort'){
