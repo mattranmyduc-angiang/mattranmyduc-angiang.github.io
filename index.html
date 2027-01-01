@@ -2422,9 +2422,11 @@
           db.from('site_ticker_messages').select('id,message,sort_order,is_active')
             .eq('is_active',true).order('sort_order',{ascending:true})
         ]);
-        if (settingsError) throw settingsError;
-        if (slidesError) throw slidesError;
-        if (messagesError) throw messagesError;
+        // Không để lỗi của một phần cấu hình làm dừng các phần còn lại.
+        // Đặc biệt, lỗi tải ticker hoặc site_settings không được chặn slideshow banner.
+        if (settingsError) console.warn('Không tải được site_settings:', settingsError);
+        if (slidesError) console.warn('Không tải được site_banner_slides:', slidesError);
+        if (messagesError) console.warn('Không tải được site_ticker_messages:', messagesError);
 
         if (settings) {
           applyMyDucTheme(settings.theme_config || {});
